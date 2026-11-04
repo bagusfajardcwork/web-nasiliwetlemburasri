@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from "vue";
-import { useRouter } from "vue-router";
+import { onBeforeUnmount, onMounted, ref, watch } from "vue";import { useRouter } from "vue-router";
 import { Service } from "@/services";
 import { useAuthStore } from "@/stores/auth.store";
 import BasePagination from "@/components/Common/BasePagination.vue";
@@ -15,16 +14,36 @@ import ModalHapus from "@/components/Common/ModalHapus.vue";
 const toast = useToast();
 const showDeleteModal = ref(false);
 const selectedUser = ref<User | null>(null);
+
 interface UserRole {
   id: number;
   name: string;
 }
 
+// Format asli dari API Laravel
+interface ApiUser {
+  id: number;
+  name: string;
+  email: string;
+  is_active: boolean;
+  roles: UserRole[];
+  created_at: string;
+  updated_at: string;
+}
+
+interface ApiPagination {
+  currentPage: number;
+  perPage: number;
+  total: number;
+  totalPages: number;
+}
+
+// Format yang digunakan frontend
 interface User {
   id: number;
   name: string;
   email: string;
-  isActive: boolean;
+  is_active: boolean;
   roles: UserRole[];
   createdAt: string;
 }
@@ -37,10 +56,8 @@ interface Pagination {
 }
 
 interface UsersResponse {
-  success: boolean;
-  message: string;
-  data: User[];
-  pagination: Pagination;
+  data: ApiUser[];
+  pagination: ApiPagination;
 }
 
 const router = useRouter();
@@ -64,10 +81,21 @@ const fields = [
   { key: "name", label: "Nama" },
   { key: "email", label: "Email" },
   { key: "roles", label: "Role" },
-  { key: "isActive", label: "Status", class: "text-center" },
+  { key: "is_active", label: "Status", class: "text-center" },
   { key: "createdAt", label: "Tanggal Dibuat", class: "text-center" },
   { key: "actions", label: "Aksi", class: "text-center" },
 ];
+
+function mapApiUser(user: ApiUser): User {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    is_active: user.is_active,
+    roles: user.roles ?? [],
+    createdAt: user.created_at,
+  };
+}
 
 async function loadUsers() {
   loading.value = true;
@@ -82,8 +110,16 @@ async function loadUsers() {
       },
     });
 
-    users.value = response.data.data;
-    pagination.value = response.data.pagination;
+    const result = response.data;
+
+    users.value = result.data.map(mapApiUser);
+
+    pagination.value = {
+      page: result.pagination.currentPage,
+      perPage: result.pagination.perPage,
+      total: result.pagination.total,
+      totalPages: result.pagination.totalPages,
+    };
   } catch (error: unknown) {
     console.error("Gagal memuat pengguna:", error);
     errorMessage.value = "Gagal memuat data pengguna.";
@@ -160,6 +196,12 @@ watch(searchTerm, () => {
 onMounted(() => {
   loadUsers();
 });
+
+onBeforeUnmount(() => {
+  if (searchTimeout) {
+    clearTimeout(searchTimeout);
+  }
+});
 </script>
 
 <template>
@@ -176,7 +218,7 @@ onMounted(() => {
           v-if="auth.hasPermission('users.create')"
           variant="primary" @click="goToCreate"
       >
-        <i class="ri-add-fill" /> Tambah
+        <i class="ri-add-fill"></i> Tambah
       </BButton>
     </div>
 
@@ -241,11 +283,11 @@ onMounted(() => {
             <span v-else class="text-secondary">-</span>
           </template>
 
-          <template #cell(isActive)="{ item }">
+          <template #cell(is_active)="{ item }">
             <span class="badge rounded-pill"
-                :class="item.isActive ? 'bg-success text-white' : 'bg-danger text-white'"
+                :class="item.is_active ? 'bg-success text-white' : 'bg-danger text-white'"
             >
-              {{ item.isActive ? "Aktif" : "Nonaktif" }}
+              {{ item.is_active ? "Aktif" : "Nonaktif" }}
             </span>
           </template>
 

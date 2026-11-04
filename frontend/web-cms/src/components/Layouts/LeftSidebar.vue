@@ -1,4 +1,3 @@
-```vue
 <template>
   <div class="sidebar-area">
     <div class="logo position-relative">
@@ -82,20 +81,19 @@
 import { onMounted } from "vue";
 import { useRouter } from "vue-router";
 import feather from "feather-icons";
-import stateStore from "@/utils/store";
-import { useAuthStore } from "@/stores/auth.store";
+import stateStore from "../../utils/store";
+import { useAuthStore } from "../../stores/auth.store";
 
 const router = useRouter();
 const auth = useAuthStore();
 const stateStoreInstance = stateStore;
 
-function handleLogout() {
-  auth.logout();
-  router.push("/authentication/login");
+async function handleLogout() {
+  await auth.logout();
+  router.replace("/authentication/login");
 }
 
 onMounted(() => {
   feather.replace();
 });
 </script>
-```

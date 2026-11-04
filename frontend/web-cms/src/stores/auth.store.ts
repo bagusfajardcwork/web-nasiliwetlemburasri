@@ -104,6 +104,11 @@ export const useAuthStore = defineStore("auth", {
         return false;
       }
 
+      // Profil sudah tersedia, tidak perlu request ulang.
+      if (this.user) {
+        return true;
+      }
+
       try {
         await this.fetchMe();
         return true;

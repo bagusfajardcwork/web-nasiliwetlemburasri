@@ -146,9 +146,6 @@ import InvoicesPage from "../pages/Invoices/InvoicesPage.vue";
 import InvoiceDetailsPage from "../pages/Invoices/InvoiceDetailsPage.vue";
 import CreateInvoicePage from "../pages/Invoices/CreateInvoicePage.vue";
 import EditInvoicePage from "../pages/Invoices/EditInvoicePage.vue";
-import TeamMembersPage from "../pages/Users/TeamMembersPage.vue";
-import UsersListPage from "../pages/Users/UsersListPage.vue";
-import AddUserPage from "../pages/Users/AddUserPage.vue";
 import UserProfilePage from "../pages/Profile/UserProfilePage.vue";
 import UserTeamPage from "../pages/Profile/UserTeamPage.vue";
 import UserProjectsPage from "../pages/Profile/UserProjectsPage.vue";
@@ -221,6 +218,13 @@ import ChangePasswordPage from "../pages/Settings/ChangePasswordPage.vue";
 import ConnectionsPage from "../pages/Settings/ConnectionsPage.vue";
 import PrivacyPolicyPage from "../pages/Settings/PrivacyPolicyPage.vue";
 import TermsConditionsPage from "../pages/Settings/TermsConditionsPage.vue";
+// users
+import TeamMembersPage from "../pages/Users/TeamMembersPage.vue";
+import UsersListPage from "../pages/Users/UsersListPage.vue";
+import AddUserPage from "../pages/Users/AddUserPage.vue";
+// roles
+import RolesListPage from "../pages/Roles/RolesListPage.vue";
+import AddRolesPage from "../pages/Roles/AddRolePage.vue";
 
 const routes: Array<RouteRecordRaw> = [
   {
@@ -238,7 +242,7 @@ const routes: Array<RouteRecordRaw> = [
     component: DashboardMain,
     meta: {
       requiresAuth: true,
-      permission: "users.read",
+      // permission: "users.read",
     },
   },
   // Users
@@ -276,6 +280,43 @@ const routes: Array<RouteRecordRaw> = [
     meta: {
       requiresAuth: true,
       permission: "users.update",
+    },
+  },
+  // roles
+  {
+    path: "/roles",
+    name: "Roles",
+    component: RolesListPage,
+    meta: {
+      requiresAuth: true,
+      permission: "roles.read",
+    },
+  },
+  {
+    path: "/roles/roles-list",
+    name: "RolesListPage",
+    component: RolesListPage,
+    meta: {
+      requiresAuth: true,
+      permission: "roles.read",
+    },
+  },
+  {
+    path: "/roles/add-role",
+    name: "Tambah Role",
+    component: AddRolesPage,
+    meta: {
+      requiresAuth: true,
+      permission: "roles.create",
+    },
+  },
+  {
+    path: "/roles/edit-role/:id",
+    name: "Ubah Role",
+    component: AddRolesPage,
+    meta: {
+      requiresAuth: true,
+      permission: "roles.update",
     },
   },
   {
@@ -1371,11 +1412,20 @@ const router = createRouter({
   },
 });
 
+
 router.beforeEach(async (to) => {
   const auth = useAuthStore();
 
-  // Route yang membutuhkan login
-  if (to.meta.requiresAuth) {
+  const requiredPermission = to.meta.permission as
+    | string
+    | undefined;
+
+  const requiresAuth =
+    to.matched.some((record) => record.meta.requiresAuth) ||
+    !!requiredPermission;
+
+  // Periksa autentikasi terlebih dahulu.
+  if (requiresAuth) {
     const authenticated = await auth.initializeAuth();
 
     if (!authenticated) {
@@ -1388,24 +1438,20 @@ router.beforeEach(async (to) => {
     }
   }
 
-  // User yang sudah login tidak boleh kembali ke login
+  // User yang sudah login tidak perlu kembali ke halaman login.
   if (to.meta.guest && auth.isAuthenticated) {
     return "/dashboard";
   }
 
-  // Permission guard
-  if (to.meta.permission) {
-    const hasPermission = auth.hasPermission(
-      to.meta.permission,
-    );
-
-    if (!hasPermission) {
-      return "/403";
-    }
+  // Periksa permission.
+  if (
+    requiredPermission &&
+    !auth.hasPermission(requiredPermission)
+  ) {
+    return "/403";
   }
 
   return true;
 });
-
 
 export default router;

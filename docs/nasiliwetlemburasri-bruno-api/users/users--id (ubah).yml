@@ -5,7 +5,7 @@ info:
 
 http:
   method: PUT
-  url: "{{base_url}}/users/18"
+  url: "{{base_url}}/users/16"
   headers:
     - name: Authorization
       value: Bearer {{auth_token}}
@@ -13,10 +13,10 @@ http:
     type: json
     data: |-
       {
-        "name": "Staff Updated XXXXX",
+        "name": "My Staff Nasi Liwet Lembur Asri",
         "email": "staff.updated@nasiliwetlemburasri.com",
-        "password": "NewPassword123!", // optional
-        "isActive": true,
+        "password": "Admin123456!", // optional
+        "is_active": true,
         "role_ids": [3]
       }
 

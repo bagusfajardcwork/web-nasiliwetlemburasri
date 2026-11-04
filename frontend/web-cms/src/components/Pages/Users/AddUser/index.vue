@@ -1,13 +1,10 @@
+
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref, defineComponent } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { Service } from "@/services";
-// import { useAuthStore } from "@/stores/auth.store";
 import { useToast } from "vue-toastification";
-import {
-  toastSuccess,
-  toastError,
-} from "@/utils/toast";
+import { toastSuccess, toastError } from "@/utils/toast";
 
 interface Role {
   id: number;
@@ -16,7 +13,6 @@ interface Role {
 }
 
 interface RolesResponse {
-  success: boolean;
   message: string;
   data: Role[];
 }
@@ -25,36 +21,23 @@ interface UserPayload {
   name: string;
   email: string;
   password?: string;
-  isActive: boolean;
-  role_ids: number[];
-}
-
-interface CreateUserPayload {
-  name: string;
-  email: string;
-  password: string;
-  isActive: boolean;
+  is_active: boolean;
   role_ids: number[];
 }
 
 interface UserDetailResponse {
-  success: boolean;
   message: string;
   data: {
     id: number;
     name: string;
     email: string;
-    isActive: boolean;
-    roles: {
-      id: number;
-      name: string;
-    }[];
+    is_active: boolean;
+    roles: Role[];
   };
 }
 
 const router = useRouter();
 const route = useRoute();
-// const auth = useAuthStore();
 const toast = useToast();
 
 const loading = ref(false);
@@ -62,13 +45,26 @@ const loadingRoles = ref(false);
 const errorMessage = ref("");
 
 const roles = ref<Role[]>([]);
-const selectedRole_ids = ref<number[]>([]);
+const selectedRoleIds = ref<number[]>([]);
+
 const isEditMode = computed(() => route.params.id !== undefined);
 const userId = computed(() => Number(route.params.id));
 
 const pageTitle = computed(() =>
-    isEditMode.value ? "Edit User" : "Tambah User",
+  isEditMode.value ? "Edit Pengguna" : "Tambah Pengguna"
 );
+
+const passwordConfirmationError = computed(() => {
+  if (!form.passwordConfirmation) {
+    return "";
+  }
+
+  if (form.password !== form.passwordConfirmation) {
+    return "Konfirmasi password tidak sama.";
+  }
+
+  return "";
+});
 
 const form = reactive({
   name: "",
@@ -86,35 +82,49 @@ const errors = reactive({
   roles: "",
 });
 
-const canSubmit = computed(() => {
-  const passwordValid =
-      isEditMode.value &&
-      !form.password &&
-      !form.passwordConfirmation
-          ? true
-          : form.password.length >= 8 &&
-          form.passwordConfirmation.length > 0 &&
-          form.password === form.passwordConfirmation;
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const passwordValid = computed(() => {
+  // Saat edit, password boleh dikosongkan.
+  if (
+    isEditMode.value &&
+    !form.password &&
+    !form.passwordConfirmation
+  ) {
+    return true;
+  }
 
   return (
-      form.name.trim().length > 0 &&
-      form.email.trim().length > 0 &&
-      passwordValid &&
-      selectedRole_ids.value.length > 0 &&
-      !loading.value &&
-      !loadingRoles.value
+    form.password.length >= 8 &&
+    form.passwordConfirmation.length > 0 &&
+    form.password === form.passwordConfirmation
   );
 });
 
+const canSubmit = computed(() => {
+  return (
+    form.name.trim().length > 0 &&
+    emailPattern.test(form.email.trim()) &&
+    passwordValid.value &&
+    selectedRoleIds.value.length > 0 &&
+    !loading.value &&
+    !loadingRoles.value
+  );
+});
+
+// ========================================
+// LOAD ROLES
+// ========================================
 async function loadRoles() {
   loadingRoles.value = true;
 
   try {
     const response = await Service.get<RolesResponse>("/roles");
 
-    roles.value = response.data.data;
+    roles.value = response.data.data ?? [];
   } catch (error: unknown) {
     console.error("Gagal memuat role:", error);
+
     errorMessage.value = "Gagal memuat daftar role.";
     toastError(toast, errorMessage.value);
   } finally {
@@ -122,29 +132,41 @@ async function loadRoles() {
   }
 }
 
+// ========================================
+// LOAD USER DETAIL (EDIT)
+// ========================================
 async function loadUser() {
   if (!isEditMode.value) return;
 
+  if (!Number.isInteger(userId.value) || userId.value <= 0) {
+    toastError(toast, "ID pengguna tidak valid.");
+    await router.replace("/users");
+    return;
+  }
+
   try {
     const response = await Service.get<UserDetailResponse>(
-        `/users/${userId.value}`,
+      `/users/${userId.value}`
     );
 
     const user = response.data.data;
 
     form.name = user.name;
     form.email = user.email;
-    form.isActive = user.isActive;
+    form.isActive = user.is_active;
 
-    // Pilih role yang sudah dimiliki user.
-    selectedRole_ids.value = user.roles.map((role) => role.id);
-  } catch (error) {
+    selectedRoleIds.value = user.roles.map((role) => role.id);
+  } catch (error: unknown) {
     console.error("Gagal mengambil detail user:", error);
-    toastError(toast, "Gagal mengambil detail user.");
+
+    toastError(toast, "Gagal mengambil detail pengguna.");
     await router.replace("/users");
   }
 }
 
+// ========================================
+// VALIDATION
+// ========================================
 function validateForm(): boolean {
   errors.name = "";
   errors.email = "";
@@ -162,11 +184,14 @@ function validateForm(): boolean {
   if (!form.email.trim()) {
     errors.email = "Email wajib diisi.";
     valid = false;
+  } else if (!emailPattern.test(form.email.trim())) {
+    errors.email = "Format email tidak valid.";
+    valid = false;
   }
 
   const passwordProvided =
-      form.password.length > 0 ||
-      form.passwordConfirmation.length > 0;
+    form.password.length > 0 ||
+    form.passwordConfirmation.length > 0;
 
   if (!isEditMode.value && !passwordProvided) {
     errors.password = "Password wajib diisi.";
@@ -183,15 +208,17 @@ function validateForm(): boolean {
     }
 
     if (!form.passwordConfirmation) {
-      errors.passwordConfirmation = "Konfirmasi password wajib diisi.";
+      errors.passwordConfirmation =
+        "Konfirmasi password wajib diisi.";
       valid = false;
     } else if (form.password !== form.passwordConfirmation) {
-      errors.passwordConfirmation = "Konfirmasi password tidak sama.";
+      errors.passwordConfirmation =
+        "Konfirmasi password tidak sama.";
       valid = false;
     }
   }
 
-  if (selectedRole_ids.value.length === 0) {
+  if (selectedRoleIds.value.length === 0) {
     errors.roles = "Pilih minimal satu role.";
     valid = false;
   }
@@ -199,6 +226,9 @@ function validateForm(): boolean {
   return valid;
 }
 
+// ========================================
+// SUBMIT
+// ========================================
 async function handleSubmit() {
   errorMessage.value = "";
 
@@ -207,8 +237,8 @@ async function handleSubmit() {
   const payload: UserPayload = {
     name: form.name.trim(),
     email: form.email.trim(),
-    isActive: form.isActive,
-    role_ids: selectedRole_ids.value,
+    is_active: form.isActive,
+    role_ids: selectedRoleIds.value,
   };
 
   if (form.password) {
@@ -220,32 +250,45 @@ async function handleSubmit() {
   try {
     if (isEditMode.value) {
       await Service.put(`/users/${userId.value}`, payload);
-      toastSuccess(toast, "User berhasil diperbarui.");
+
+      toastSuccess(toast, "Pengguna berhasil diperbarui.");
     } else {
       await Service.post("/users", payload);
-      toastSuccess(toast, "User berhasil ditambahkan.");
+
+      toastSuccess(toast, "Pengguna berhasil ditambahkan.");
     }
+
     await router.push("/users");
   } catch (error: unknown) {
-    console.error("Gagal menambahkan user:", error);
+    console.error("Gagal menyimpan pengguna:", error);
 
-    errorMessage.value = "Gagal menambahkan user.";
+    errorMessage.value = isEditMode.value
+      ? "Gagal memperbarui pengguna."
+      : "Gagal menambahkan pengguna.";
+
     toastError(toast, errorMessage.value);
   } finally {
     loading.value = false;
   }
 }
 
+// ========================================
+// NAVIGATION
+// ========================================
 function goBack() {
   router.push("/users");
 }
 
+// ========================================
+// INITIALIZATION
+// ========================================
 onMounted(async () => {
   await Promise.all([
     loadRoles(),
     loadUser(),
   ]);
 });
+
 </script>
 
 <template>
@@ -262,7 +305,7 @@ onMounted(async () => {
       </div>
 
       <BButton variant="dark" @click="goBack">
-        <i class="ri-arrow-left-line me-1" />
+        <i class="ri-arrow-left-line me-1"></i>
         Kembali
       </BButton>
     </div>
@@ -355,10 +398,10 @@ onMounted(async () => {
             />
 
             <div
-                v-if="errors.passwordConfirmation"
-                class="text-danger small mt-1"
+              v-if="passwordConfirmationError"
+              class="text-danger small mt-1"
             >
-              {{ errors.passwordConfirmation }}
+              {{ passwordConfirmationError }}
             </div>
           </div>
 
@@ -387,7 +430,7 @@ onMounted(async () => {
               >
                 <input
                     :id="`role-${role.id}`"
-                    v-model="selectedRole_ids"
+                    v-model="selectedRoleIds"
                     class="form-check-input"
                     type="checkbox"
                     :value="role.id"
@@ -465,11 +508,16 @@ onMounted(async () => {
                     v-if="loading"
                     class="spinner-border spinner-border-sm me-2"
                     role="status"
-                />
+                ></span>
 
-                <i v-else class="ri-save-line me-1" />
+                <i v-else class="ri-save-line me-1"></i>
 
-                {{ loading ? "Menyimpan..." : "Simpan Pengguna" }}
+                {{ loading
+                  ? "Menyimpan..."
+                  : isEditMode
+                    ? "Simpan Perubahan"
+                    : "Simpan Pengguna"
+                }}
               </BButton>
             </div>
           </div>

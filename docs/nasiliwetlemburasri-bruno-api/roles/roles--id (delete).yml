@@ -5,7 +5,7 @@ info:
 
 http:
   method: DELETE
-  url: "{{base_url}}/roles/1"
+  url: "{{base_url}}/roles/6"
   headers:
     - name: Authorization
       value: Bearer {{auth_token}}
