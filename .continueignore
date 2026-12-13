@@ -1,0 +1,22 @@
+
+## Context and File Reading Rules
+
+- Never read node_modules/ or vendor/ recursively.
+- Never scan the entire project without a specific reason.
+- Never read build output, cache, logs, or generated files.
+- Never read .env or files containing credentials.
+- Use composer.json and package.json to understand dependencies.
+- Read only source files relevant to the current task.
+- Inspect existing implementations before creating new ones.
+- Prefer searching for specific classes, functions, routes,
+  components, and database models.
+- Avoid duplicating large files into the conversation.
+- Summarize relevant findings instead of dumping entire files.
+
+## Agent Safety
+
+- Ask for approval before installing dependencies.
+- Ask for approval before destructive operations.
+- Ask for approval before running database migrations.
+- Never execute commands against production databases.
+- Never expose credentials in responses.

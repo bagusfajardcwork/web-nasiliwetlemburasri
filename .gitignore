@@ -44,3 +44,6 @@ cms-backend/bootstrap/cache/*.php
 !cms-backend/storage/framework/sessions/.gitignore
 !cms-backend/storage/framework/views/.gitignore
 !cms-backend/storage/app/private/.gitignore
+
+# .continue
+.continue/.env
