@@ -1,0 +1,21 @@
+info:
+  name: permissions
+  type: http
+  seq: 7
+
+http:
+  method: DELETE
+  url: "{{base_url}}/permissions/13"
+  headers:
+    - name: Authorization
+      value: Bearer {{auth_token}}
+  body:
+    type: json
+    data: ""
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

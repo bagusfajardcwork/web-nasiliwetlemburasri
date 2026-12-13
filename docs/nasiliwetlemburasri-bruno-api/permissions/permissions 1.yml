@@ -1,0 +1,26 @@
+info:
+  name: permissions
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{base_url}}/permissions"
+  headers:
+    - name: Authorization
+      value: Bearer {{auth_token}}
+  body:
+    type: json
+    data: |-
+      {
+        "module": "modul",
+        "action": "update",
+        "description": "Perubahan modul"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

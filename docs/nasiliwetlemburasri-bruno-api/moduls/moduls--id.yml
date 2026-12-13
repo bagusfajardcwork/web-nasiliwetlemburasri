@@ -1,0 +1,25 @@
+info:
+  name: moduls/:id
+  type: http
+  seq: 5
+
+http:
+  method: PUT
+  url: "{{base_url}}/moduls/3"
+  headers:
+    - name: Authorization
+      value: Bearer {{auth_token}}
+  body:
+    type: json
+    data: |-
+      {
+        "nama_modul": "users",
+        "deskripsi": "Modul untuk users (daftar pengguna)"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

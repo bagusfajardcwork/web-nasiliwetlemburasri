@@ -1,0 +1,26 @@
+info:
+  name: permissions
+  type: http
+  seq: 6
+
+http:
+  method: PUT
+  url: "{{base_url}}/permissions/13"
+  headers:
+    - name: Authorization
+      value: Bearer {{auth_token}}
+  body:
+    type: json
+    data: |-
+      {
+        "module": "articles",
+        "action": "read",
+        "description": "Melihat seluruh artikel CMS"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

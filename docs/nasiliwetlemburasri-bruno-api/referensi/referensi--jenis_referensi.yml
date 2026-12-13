@@ -1,0 +1,27 @@
+info:
+  name: referensi/:jenis_referensi
+  type: http
+  seq: 4
+
+http:
+  method: PUT
+  url: "{{base_url}}/referensi/3"
+  headers:
+    - name: Authorization
+      value: Bearer {{auth_token}}
+  body:
+    type: json
+    data: |-
+      {
+        "jenis": 0,
+        "nama_referensi": "Aksi CRUD Dummy Testing",
+        "deskripsi": "Untuk aksi create. read, update, delete",
+        "is_active": true
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

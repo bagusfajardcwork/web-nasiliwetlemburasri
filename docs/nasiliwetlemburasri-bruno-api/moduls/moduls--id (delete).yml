@@ -1,0 +1,21 @@
+info:
+  name: moduls/:id (delete)
+  type: http
+  seq: 6
+
+http:
+  method: DELETE
+  url: "{{base_url}}/moduls/1"
+  headers:
+    - name: Authorization
+      value: Bearer {{auth_token}}
+  body:
+    type: json
+    data: "{}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

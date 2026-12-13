@@ -1,0 +1,25 @@
+info:
+  name: moduls
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{base_url}}/moduls"
+  headers:
+    - name: Authorization
+      value: Bearer {{auth_token}}
+  body:
+    type: json
+    data: |-
+      {
+        "nama_modul": "users",
+        "deskripsi": "Modul untuk users (daftar pengguna)"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
