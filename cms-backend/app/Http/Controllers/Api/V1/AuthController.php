@@ -61,10 +61,29 @@ class AuthController extends Controller
             ],
         ]);
     }
-
+    
     public function me(Request $request)
     {
-        $user = $request->user()->load('roles.permissions');
+        $user = $request->user();
+
+        // Pastikan akun yang sedang login masih aktif.
+        if (!$user->is_active) {
+            return response()->json([
+                'message' => 'Akun tidak aktif.',
+            ], 403);
+        }
+
+        // Ambil ulang relasi agar permission selalu mengikuti database.
+        $user->load('roles.permissions');
+
+        $permissions = $user->roles
+            ->flatMap(fn ($role) => $role->permissions)
+            ->unique('id')
+            ->values()
+            ->map(fn ($permission) => [
+                'id' => $permission->id,
+                'name' => $permission->name,
+            ]);
 
         return response()->json([
             'user' => [
@@ -76,14 +95,7 @@ class AuthController extends Controller
                     'id' => $role->id,
                     'name' => $role->name,
                 ])->values(),
-                'permissions' => $user->roles
-                    ->flatMap(fn ($role) => $role->permissions)
-                    ->unique('id')
-                    ->values()
-                    ->map(fn ($permission) => [
-                        'id' => $permission->id,
-                        'name' => $permission->name,
-                    ]),
+                'permissions' => $permissions,
             ],
         ]);
     }

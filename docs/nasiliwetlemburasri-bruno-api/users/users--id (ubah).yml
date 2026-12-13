@@ -15,9 +15,9 @@ http:
       {
         "name": "My Staff Nasi Liwet Lembur Asri",
         "email": "staff.updated@nasiliwetlemburasri.com",
-        "password": "Admin123456!", // optional
+        "password": "Staff123456!", // optional
         "is_active": true,
-        "role_ids": [3]
+        "role_ids": [1]
       }
 
 settings:

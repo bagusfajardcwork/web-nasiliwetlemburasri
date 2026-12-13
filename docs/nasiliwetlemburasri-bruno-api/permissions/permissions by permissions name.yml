@@ -5,13 +5,13 @@ info:
 
 http:
   method: GET
-  url: "{{base_url}}/permissions?search=users"
+  url: "{{base_url}}/permissions?search="
   headers:
     - name: Authorization
       value: Bearer {{auth_token}}
   params:
     - name: search
-      value: users
+      value: ""
       type: query
 
 settings:

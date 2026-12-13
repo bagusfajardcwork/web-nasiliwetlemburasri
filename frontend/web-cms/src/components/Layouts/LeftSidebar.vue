@@ -37,8 +37,15 @@
           <span class="menu-title-text">MANAJEMEN CMS</span>
         </li>
 
+        <li v-if="auth.hasPermission('referensi.read')" class="menu-item">
+          <RouterLink to="/referensi" class="menu-link">
+            <span class="material-symbols-outlined menu-icon">dictionary</span>
+            <span class="title">Referensi</span>
+          </RouterLink>
+        </li>
+
         <li v-if="auth.hasPermission('users.read')" class="menu-item">
-          <RouterLink to="/users/users-list" class="menu-link">
+          <RouterLink to="/users" class="menu-link">
             <span class="material-symbols-outlined menu-icon">group</span>
             <span class="title">Pengguna</span>
           </RouterLink>
@@ -59,6 +66,13 @@
               verified_user
             </span>
             <span class="title">Permissions</span>
+          </RouterLink>
+        </li>
+
+        <li v-if="auth.hasPermission('modul.read')" class="menu-item">
+          <RouterLink to="/modul" class="menu-link">
+            <span class="material-symbols-outlined menu-icon">view_apps</span>
+            <span class="title">Modul</span>
           </RouterLink>
         </li>
 

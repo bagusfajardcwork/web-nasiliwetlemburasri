@@ -5,7 +5,7 @@ info:
 
 http:
   method: GET
-  url: "{{base_url}}/permissions/1"
+  url: "{{base_url}}/permissions/13"
   headers:
     - name: Authorization
       value: Bearer {{auth_token}}

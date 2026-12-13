@@ -225,6 +225,17 @@ import AddUserPage from "../pages/Users/AddUserPage.vue";
 // roles
 import RolesListPage from "../pages/Roles/RolesListPage.vue";
 import AddRolesPage from "../pages/Roles/AddRolePage.vue";
+// permission
+import PermissionListPage from "../pages/Permission/PermissionListPage.vue";
+import AddPermissionPage from "../pages/Permission/AddPermissionPage.vue";
+// referensi
+import ReferensiListPage from "../pages/Referensi/ReferensiListPage.vue";
+import AddReferensiPage from "../pages/Referensi/AddReferensiPage.vue";
+// jenis referensi
+import AddJenisReferensiPage from "../pages/JenisReferensi/AddJenisReferensiPage.vue";
+// modul
+import ModulListPage from "../pages/Modul/ModulListPage.vue";
+import AddModulPage from "../pages/Modul/AddModulPage.vue";
 
 const routes: Array<RouteRecordRaw> = [
   {
@@ -249,15 +260,6 @@ const routes: Array<RouteRecordRaw> = [
   {
     path: "/users",
     name: "Users",
-    component: UsersListPage,
-    meta: {
-      requiresAuth: true,
-      permission: "users.read",
-    },
-  },
-  {
-    path: "/users/users-list",
-    name: "UsersListPage",
     component: UsersListPage,
     meta: {
       requiresAuth: true,
@@ -293,15 +295,6 @@ const routes: Array<RouteRecordRaw> = [
     },
   },
   {
-    path: "/roles/roles-list",
-    name: "RolesListPage",
-    component: RolesListPage,
-    meta: {
-      requiresAuth: true,
-      permission: "roles.read",
-    },
-  },
-  {
     path: "/roles/add-role",
     name: "Tambah Role",
     component: AddRolesPage,
@@ -319,6 +312,100 @@ const routes: Array<RouteRecordRaw> = [
       permission: "roles.update",
     },
   },
+  // permissions
+  {
+    path: "/permissions",
+    name: "Permission",
+    component: PermissionListPage,
+    meta: {
+      requiresAuth: true,
+      permission: "permissions.read",
+    },
+  },
+  {
+    path: "/permissions/add-permission",
+    name: "Tambah Permission",
+    component: AddPermissionPage,
+    meta: {
+      requiresAuth: true,
+      permission: "permissions.create",
+    },
+  },
+  {
+    path: "/permissions/edit-permission/:id",
+    name: "Ubah Permission",
+    component: AddPermissionPage,
+    meta: {
+      requiresAuth: true,
+      permission: "permissions.update",
+    },
+  },
+  // referensi
+  {
+    path: "/referensi",
+    name: "Referensi",
+    component: ReferensiListPage,
+    meta: {
+      requiresAuth: true,
+      permission: "referensi.read",
+    },
+  },
+  {
+    path: "/referensi/add-referensi",
+    name: "Tambah Referensi",
+    component: AddReferensiPage,
+    meta: {
+      requiresAuth: true,
+      permission: "referensi.create",
+    },
+  },
+  {
+    path: "/referensi/edit-referensi/:id",
+    name: "Ubah Referensi",
+    component: AddReferensiPage,
+    meta: {
+      requiresAuth: true,
+      permission: "referensi.update",
+    },
+  },
+  {
+    path: "/referensi/add-jenis-referensi/:jenis_referensi",
+    name: "Tambah Jenis Referensi",
+    component: AddJenisReferensiPage,
+    meta: {
+      requiresAuth: true,
+      permission: "referensi.create",
+    },
+  },
+  // modul
+  {
+    path: "/modul",
+    name: "Modul",
+    component: ModulListPage,
+    meta: {
+      requiresAuth: true,
+      permission: "modul.read",
+    },
+  },
+  {
+    path: "/modul/add-modul",
+    name: "Tambah Modul",
+    component: AddModulPage,
+    meta: {
+      requiresAuth: true,
+      permission: "modul.create",
+    },
+  },
+  {
+    path: "/modul/edit-modul/:id",
+    name: "Ubah Modul",
+    component: AddModulPage,
+    meta: {
+      requiresAuth: true,
+      permission: "modul.update",
+    },
+  },
+  // 
   {
     path: "/dashboard/crm",
     name: "CRMPage",

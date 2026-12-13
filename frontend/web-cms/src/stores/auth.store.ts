@@ -1,4 +1,4 @@
-
+import axios from "axios";
 import { defineStore } from "pinia";
 import { Service } from "@/services";
 import type {
@@ -56,7 +56,7 @@ export const useAuthStore = defineStore("auth", {
         this.accessToken = token;
         localStorage.setItem("accessToken", token);
 
-        // Ambil profil terbaru dari Laravel.
+        // Ambil profil dan permission dari backend.
         await this.fetchMe();
 
         return response.data;
@@ -78,13 +78,40 @@ export const useAuthStore = defineStore("auth", {
       return this.user;
     },
 
+    // Mengambil ulang profil dan permission terbaru dari backend.
+    async refreshMe(): Promise<boolean> {
+      if (!this.accessToken) {
+        this.user = null;
+        return false;
+      }
+
+      try {
+        await this.fetchMe();
+        return true;
+      } catch (error) {
+        // Token tidak valid atau akun sudah dinonaktifkan.
+        if (
+          axios.isAxiosError(error) &&
+          [401, 403].includes(error.response?.status ?? 0)
+        ) {
+          this.accessToken = null;
+          this.user = null;
+          localStorage.removeItem("accessToken");
+
+          return false;
+        }
+
+        // Gangguan jaringan/server tidak otomatis menghapus sesi.
+        throw error;
+      }
+    },
+
     async logout() {
       try {
         if (this.accessToken) {
           await Service.post("/auth/logout");
         }
       } finally {
-        // Tetap bersihkan sesi lokal jika request logout gagal.
         this.accessToken = null;
         this.user = null;
         localStorage.removeItem("accessToken");
@@ -104,20 +131,8 @@ export const useAuthStore = defineStore("auth", {
         return false;
       }
 
-      // Profil sudah tersedia, tidak perlu request ulang.
-      if (this.user) {
-        return true;
-      }
-
-      try {
-        await this.fetchMe();
-        return true;
-      } catch {
-        this.accessToken = null;
-        this.user = null;
-        localStorage.removeItem("accessToken");
-        return false;
-      }
+      // Selalu periksa ulang sesi dan permission dari backend.
+      return await this.refreshMe();
     },
   },
 });

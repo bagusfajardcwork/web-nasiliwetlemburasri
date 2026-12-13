@@ -1,11 +1,13 @@
 <?php
 
-use Illuminate\Http\Request;
+// use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\PermissionController;
+use App\Http\Controllers\Api\V1\ModulController;
+use App\Http\Controllers\Api\V1\ReferensiController;
 
 // AUTH
 Route::prefix('v1/auth')->group(function () {
@@ -58,4 +60,60 @@ Route::prefix('v1')
         // PERMISSIONS
         Route::get('/permissions', [PermissionController::class, 'index'])
             ->middleware('permission:permissions.read');
+
+        Route::get('/permissions_paging', [PermissionController::class, 'permissions_paging'])
+            ->middleware('permission:permissions.read');
+
+        Route::get('/permissions/{id}', [PermissionController::class, 'show'])
+            ->middleware('permission:permissions.read');
+
+        Route::post('/permissions', [PermissionController::class, 'store'])
+            ->middleware('permission:permissions.create');
+
+        Route::put('/permissions/{id}', [PermissionController::class, 'update'])
+            ->middleware('permission:permissions.update');
+
+        Route::delete('/permissions/{id}', [PermissionController::class, 'destroy'])
+            ->middleware('permission:permissions.delete');
+
+        // MODUL
+        Route::get('/moduls', [ModulController::class, 'index'])
+            ->middleware('permission:modul.read');
+
+        Route::get('/moduls_paging', [ModulController::class, 'moduls_paging'])
+            ->middleware('permission:modul.read');
+
+        Route::get('/moduls/{id}', [ModulController::class, 'show'])
+            ->middleware('permission:modul.read');
+
+        Route::post('/moduls', [ModulController::class, 'store'])
+            ->middleware('permission:modul.create');
+
+        Route::put('/moduls/{id}', [ModulController::class, 'update'])
+            ->middleware('permission:modul.update');
+
+        Route::delete('/moduls/{id}', [ModulController::class, 'destroy'])
+            ->middleware('permission:modul.delete');
+
+        // REFERENSI
+        Route::get('/referensi', [ReferensiController::class, 'index'])
+            ->middleware('permission:referensi.read');
+
+        Route::get('/referensi_paging', [ReferensiController::class, 'referensi_paging'])
+            ->middleware('permission:referensi.read');
+
+        Route::get('/referensi/{id}', [ReferensiController::class, 'show'])
+            ->middleware('permission:referensi.read');
+
+        Route::post('/referensi', [ReferensiController::class, 'store'])
+            ->middleware('permission:referensi.create');
+
+        Route::put('/referensi/{id}', [ReferensiController::class, 'update'])
+            ->middleware('permission:referensi.update');
+
+        Route::delete('/referensi/{id}', [ReferensiController::class, 'destroy'])
+            ->middleware('permission:referensi.delete');
+
+        Route::get('/jenis_referensi_paging/{jenis_referensi}', [ReferensiController::class, 'jenis_referensi_paging'])
+            ->middleware('permission:referensi.read');
     });

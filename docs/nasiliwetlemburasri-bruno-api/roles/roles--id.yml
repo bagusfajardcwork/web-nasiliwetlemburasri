@@ -5,7 +5,7 @@ info:
 
 http:
   method: PUT
-  url: "{{base_url}}/roles/7"
+  url: "{{base_url}}/roles/3"
   headers:
     - name: Authorization
       value: Bearer {{auth_token}}
@@ -13,10 +13,10 @@ http:
     type: json
     data: |-
       {
-        "name": "owner",
-        "description": "Pemilik semua fitur",
+        "name": "staff",
+        "description": "Staff dengan akses operasional terbatas",
         "permission_ids": [
-          1, 2, 3, 4
+          1
         ]
       }
 
