@@ -20,6 +20,115 @@ http:
       value: ""
       type: query
 
+
+docs: |-
+  # GET /jenis_referensi_paging/{jenis_referensi} — Referensi per Jenis (Pagination)
+
+  Mengambil daftar referensi **berdasarkan jenis tertentu** dengan pagination dan pencarian nama,
+  diurutkan berdasarkan `nama_referensi`.
+
+  ## Tabel Parameter
+
+  | Parameter | Lokasi | Tipe | Wajib | Keterangan |
+  | --- | --- | --- | --- | --- |
+  | jenis_referensi | Path | integer | Ya | `0` = referensi umum, `1` = aksi CRUD, `2` = kategori produk |
+  | page | Query | integer | Tidak | Halaman, min `1`, default `1` |
+  | perPage | Query | integer | Tidak | Jumlah per halaman, `1`–`100`, default `10` |
+  | search | Query | string | Tidak | Maks 100 karakter; `LIKE %search%` pada `nama_referensi` |
+  | Authorization | Header | string | Ya | `Bearer {{auth_token}}` |
+
+  ## Contoh Request
+
+  ```http
+  GET {{base_url}}/jenis_referensi_paging/2?page=1&perPage=10&search=
+  Authorization: Bearer {{auth_token}}
+  ```
+
+  ## Contoh Response SUKSES (200) — `jenis = 2` (kategori produk)
+
+  Urut `nama_referensi` ascending (seed `ReferensiKategoriSeeder`: 6 Makanan, 8 Menu Ayam, 7 Minuman, 9 Teh):
+
+  ```json
+  {
+    "message": "Data referensi berhasil diambil.",
+    "data": [
+      {
+        "id": 6,
+        "jenis": 2,
+        "nama_referensi": "Makanan",
+        "deskripsi": "Kategori utama untuk seluruh menu makanan.",
+        "is_active": true,
+        "created_at": "2026-12-14T15:45:07.000000Z",
+        "updated_at": "2026-12-14T15:45:07.000000Z"
+      },
+      {
+        "id": 8,
+        "jenis": 2,
+        "nama_referensi": "Menu Ayam",
+        "deskripsi": "Aneka olahan ayam: bakar, kalasan, goreng, dan penyet.",
+        "is_active": true,
+        "created_at": "2026-12-14T15:45:07.000000Z",
+        "updated_at": "2026-12-14T15:45:07.000000Z"
+      },
+      {
+        "id": 7,
+        "jenis": 2,
+        "nama_referensi": "Minuman",
+        "deskripsi": "Kategori utama untuk seluruh menu minuman.",
+        "is_active": true,
+        "created_at": "2026-12-14T15:45:07.000000Z",
+        "updated_at": "2026-12-14T15:45:07.000000Z"
+      },
+      {
+        "id": 9,
+        "jenis": 2,
+        "nama_referensi": "Teh",
+        "deskripsi": "Aneka minuman teh kemasan maupun seduhan.",
+        "is_active": true,
+        "created_at": "2026-12-14T15:45:07.000000Z",
+        "updated_at": "2026-12-14T15:45:07.000000Z"
+      }
+    ],
+    "pagination": {
+      "currentPage": 1,
+      "perPage": 10,
+      "total": 4,
+      "totalPages": 1
+    }
+  }
+  ```
+
+  ## Contoh Response ERROR
+
+  **422 Unprocessable Entity**:
+
+  ```json
+  {
+    "message": "The search field must not be greater than 100 characters.",
+    "errors": {
+      "search": ["The search field must not be greater than 100 characters."]
+    }
+  }
+  ```
+
+  **401 Unauthorized**: `{ "message": "Unauthenticated." }`
+
+  ## Catatan Validasi
+
+  - `jenis_referensi` (path) harus angka; `page` min 1; `perPage` 1–100 (default 10); `search` maks 100.
+  - Pencarian hanya pada kolom `nama_referensi`.
+
+  ## Catatan Penting & Kolom Baru
+
+  - Kolom yang dikembalikan: `id, jenis, nama_referensi, deskripsi, is_active, created_at, updated_at` —
+    jadi untuk `jenis = 2` **tidak** menyertakan `parent_id, slug, urutan, icon` dan **tidak** berbentuk tree.
+  - Untuk kategori produk gunakan endpoint khusus (tree/flat/CRUD, kolom lengkap):
+    `GET /referensi/kategori-produk` (tree, aktif saja) · `GET /referensi/kategori-produk/flat` (dropdown) ·
+    `GET /referensi/kategori-produk?all=1` (termasuk non-aktif) — lihat folder `referensi/kategori-produk/`.
+  - Model `Referensi`: auto-slug saat `saving` (khusus `jenis = 2`), scope `kategoriProduk()`
+    (`jenis = 2` + `is_active = 1`), relasi `parent()` / `children()`.
+  - Format response = `{ message, data, pagination }` (tanpa `success`).
+
 settings:
   encodeUrl: true
   timeout: 0

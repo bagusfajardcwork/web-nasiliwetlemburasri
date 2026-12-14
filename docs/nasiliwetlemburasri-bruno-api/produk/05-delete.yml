@@ -1,0 +1,99 @@
+info:
+  name: 05-delete
+  type: http
+  seq: 5
+
+http:
+  method: DELETE
+  url: "{{base_url}}/produk/1"
+  headers:
+    - name: Authorization
+      value: Bearer {{auth_token}}
+
+docs: |-
+  # DELETE /produk/{id} — Hapus Produk (Soft Delete + Hapus File)
+
+  Menghapus produk secara **soft delete** (`deleted_at` terisi) sekaligus, dalam satu `DB::transaction`:
+
+  1. menghapus semua baris `produk_gambar` (gambar detail) milik produk,
+  2. menghapus semua baris `produk_varian` milik produk (hard delete),
+  3. soft delete baris `produk`.
+
+  Setelah commit, **semua file fisik gambar** (gambar utama + gambar detail) dihapus dari disk `public`.
+
+  ## Tabel Parameter
+
+  | Parameter | Lokasi | Tipe | Wajib | Keterangan |
+  | --- | --- | --- | --- | --- |
+  | id | Path | integer | Ya | ID produk (contoh `1` = Ayam Bakar) |
+  | Authorization | Header | string | Ya | `Bearer {{auth_token}}` |
+
+  ## Contoh Request
+
+  ```http
+  DELETE {{base_url}}/produk/1
+  Authorization: Bearer {{auth_token}}
+  ```
+
+  ## Contoh Response SUKSES (200)
+
+  ```json
+  {
+    "success": true,
+    "message": "Produk berhasil dihapus.",
+    "data": null
+  }
+  ```
+
+  ## Contoh Response ERROR
+
+  **404 Not Found** (id tidak ada / sudah di-soft-delete):
+
+  ```json
+  {
+    "success": false,
+    "message": "Produk tidak ditemukan.",
+    "data": null
+  }
+  ```
+
+  **401 Unauthorized**: `{ "message": "Unauthenticated." }`
+
+  **403 Forbidden** (tanpa permission `produk.delete`):
+
+  ```json
+  {
+    "message": "Anda tidak memiliki izin untuk melakukan tindakan ini.",
+    "required_permission": "produk.delete"
+  }
+  ```
+
+  **500** — gagal menghapus (transaksi gagal; file tidak dihapus):
+
+  ```json
+  {
+    "success": false,
+    "message": "Gagal menghapus produk.",
+    "data": null
+  }
+  ```
+
+  ## Catatan Validasi
+
+  - `id` berupa angka; tidak ada validasi body.
+
+  ## Catatan Penting
+
+  - Soft delete → data tetap ada di DB dengan `deleted_at` terisi; **tidak ada endpoint restore** di API.
+  - Baris `produk_gambar` & `produk_varian` dihapus permanen, dan file fisik gambar dihapus permanen.
+  - Karena produk ter-soft-delete masih dihitung saat proteksi hapus kategori (`Produk::withTrashed()`),
+    kategori yang pernah dipakai produk ini **tetap tidak bisa dihapus** (422) sampai produk dihapus permanen via DB.
+  - Produk ter-soft-delete tidak muncul di list/detail (404).
+  - Permission: `produk.delete`.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

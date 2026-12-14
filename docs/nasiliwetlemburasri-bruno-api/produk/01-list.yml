@@ -1,0 +1,207 @@
+info:
+  name: 01-list
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{base_url}}/produk"
+  headers:
+    - name: Authorization
+      value: Bearer {{auth_token}}
+  params:
+    - name: page
+      value: "1"
+      type: query
+    - name: perPage
+      value: "10"
+      type: query
+    - name: search
+      value: ""
+      type: query
+    - name: kategori_id
+      value: ""
+      type: query
+    - name: status
+      value: ""
+      type: query
+
+docs: |-
+  # GET /produk — Daftar Produk (Pagination)
+
+  Daftar produk dengan pencarian, filter kategori (otomatis termasuk sub-kategori), filter status, dan pagination.
+  Urutan selalu `id` DESC (`latest('id')`) — **tidak ada** parameter `sort`/`order`.
+
+  ## Tabel Parameter
+
+  | Parameter | Lokasi | Tipe | Wajib | Keterangan |
+  | --- | --- | --- | --- | --- |
+  | page | Query | integer | Tidak | Min `1`, default `1` |
+  | perPage | Query | integer | Tidak | **camelCase** (bukan `per_page`), `1`–`100`, default `10` |
+  | search | Query | string | Tidak | Maks 100; `LIKE %search%` pada `nama_produk` ATAU `sku` |
+  | kategori_id | Query | integer | Tidak | ID kategori produk (`referensi` `jenis = 2`); **otomatis mencakup seluruh sub-kategori** (mis. `6` Makanan → ikut 8 Menu Ayam) |
+  | status | Query | string | Tidak | Salah satu: `draft`, `aktif`, `nonaktif` |
+  | Authorization | Header | string | Ya | `Bearer {{auth_token}}` |
+
+  ## Contoh Request
+
+  ```http
+  GET {{base_url}}/produk?page=1&perPage=10&search=&kategori_id=&status=
+  Authorization: Bearer {{auth_token}}
+  ```
+
+  ## Contoh Response SUKSES (200)
+
+  Seed `ProdukSeeder`: 12 produk (`id` 1 = Ayam Bakar s.d. `id` 12 = Teh Pucuk), semua `status: aktif`,
+  `gambar_utama: null`. Karena urut `id` DESC, item pertama = Teh Pucuk (`id` 12).
+  Berikut item ke-1 ditampilkan penuh; 9 item lainnya mengikuti pola yang sama.
+
+  ```json
+  {
+    "success": true,
+    "message": "Data produk berhasil diambil.",
+    "data": [
+      {
+        "id": 12,
+        "nama_produk": "Teh Pucuk",
+        "slug": "teh-pucuk",
+        "sku": "PRD-202612-1857",
+        "kategori_id": 9,
+        "kategori": {
+          "id": 9,
+          "jenis": 2,
+          "parent_id": 7,
+          "nama_referensi": "Teh",
+          "slug": "teh",
+          "urutan": 1,
+          "icon": "local_drink",
+          "deskripsi": "Aneka minuman teh kemasan maupun seduhan.",
+          "is_active": true
+        },
+        "harga": "20000.00",
+        "harga_coret": null,
+        "stok": 100,
+        "stok_minimum": 0,
+        "berat": 350,
+        "porsi": "1 botol 350ml",
+        "waktu_persiapan": 1,
+        "is_halal": true,
+        "is_preorder": false,
+        "is_rekomendasi": false,
+        "deskripsi": "Teh melati dalam kemasan botol 350ml, manisnya pas dan segar disajikan dingin. Pendamping tepat untuk menu ayam.",
+        "gambar_utama": null,
+        "gambar_utama_url": null,
+        "status": "aktif",
+        "gambar": [],
+        "varian": [
+          {
+            "id": 1,
+            "produk_id": 12,
+            "nama_varian": "Regular",
+            "sku_varian": null,
+            "harga_tambahan": "0.00",
+            "stok": 60,
+            "keterangan": "Ukuran standar 350ml.",
+            "urutan": 1,
+            "is_active": true
+          },
+          {
+            "id": 2,
+            "produk_id": 12,
+            "nama_varian": "Jumbo",
+            "sku_varian": null,
+            "harga_tambahan": "3000.00",
+            "stok": 40,
+            "keterangan": "Ukuran jumbo, lebih puas.",
+            "urutan": 2,
+            "is_active": true
+          }
+        ],
+        "total_stok": 200,
+        "created_by": 1,
+        "updated_by": 1,
+        "created_at": "2026-12-14T16:01:44.000000Z",
+        "updated_at": "2026-12-14T16:01:44.000000Z",
+        "deleted_at": null
+      }
+    ],
+    "pagination": {
+      "currentPage": 1,
+      "perPage": 10,
+      "total": 12,
+      "totalPages": 2
+    }
+  }
+  ```
+
+  ## Contoh Response ERROR
+
+  **422 Unprocessable Entity** — `kategori_id` bukan kategori produk (`jenis != 2`) / tidak ada:
+
+  ```json
+  {
+    "message": "The selected kategori id is invalid.",
+    "errors": {
+      "kategori_id": ["The selected kategori id is invalid."]
+    }
+  }
+  ```
+
+  **422 Unprocessable Entity** — `status` di luar daftar:
+
+  ```json
+  {
+    "message": "The selected status is invalid.",
+    "errors": {
+      "status": ["The selected status is invalid."]
+    }
+  }
+  ```
+
+  **422 Unprocessable Entity** — `perPage` > 100:
+
+  ```json
+  {
+    "message": "The per page field must not be greater than 100.",
+    "errors": {
+      "perPage": ["The per page field must not be greater than 100."]
+    }
+  }
+  ```
+
+  **401 Unauthorized**: `{ "message": "Unauthenticated." }`
+
+  **403 Forbidden** (tanpa permission `produk.read`):
+
+  ```json
+  {
+    "message": "Anda tidak memiliki izin untuk melakukan tindakan ini.",
+    "required_permission": "produk.read"
+  }
+  ```
+
+  ## Catatan Validasi
+
+  - `page` min 1; `perPage` 1–100 (default 10); `search` maks 100; `status` in `draft|aktif|nonaktif`;
+    `kategori_id` harus ada di `referensi` dengan `jenis = 2`.
+  - Pesan validasi memakai pesan default Laravel (bahasa Inggris) karena `index()` memakai `$request->validate()`.
+
+  ## Catatan Penting
+
+  - **`perPage` camelCase** — `per_page` tidak dibaca. Tidak ada `sort`/`order`; urutan tetap `id` DESC.
+  - Filter `kategori_id` memakai `kategoriIdsDenganAnak()` → induk + semua turunan (mis. `6` = Makanan ikut `8` = Menu Ayam).
+  - `harga` & `harga_coret` bertipe string desimal (`decimal:2`), `harga_tambahan` varian juga string.
+  - `total_stok` = `stok` + jumlah `stok` seluruh varian (Teh Pucuk: 100 + 60 + 40 = 200).
+  - Di list, relasi `kategori`, `gambar`, `varian` selalu di-eager-load → **`creator_name`/`updater_name` tidak muncul**
+    (hanya `created_by`/`updated_by`). Nama kreator/updater hanya ada di `GET /produk/{id}`.
+  - `gambar_utama_url` & `gambar[].url` = `Storage::disk('public')->url(...)` → butuh `php artisan storage:link`
+    (contoh: `http://127.0.0.1:8000/storage/produk/2026-12/xxx.jpg`). `null` bila belum ada gambar.
+  - Produk yang sudah di-soft-delete tidak muncul di list.
+  - Permission: `produk.read`.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

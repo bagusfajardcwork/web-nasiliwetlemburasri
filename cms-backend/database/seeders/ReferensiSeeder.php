@@ -58,4 +58,3 @@ class ReferensiSeeder extends Seeder
         }
     }
 }
-```

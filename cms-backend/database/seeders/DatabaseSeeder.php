@@ -13,6 +13,9 @@ class DatabaseSeeder extends Seeder
             PermissionSeeder::class,
             AdminUserSeeder::class,
             ReferensiSeeder::class,
+            ModulSeeder::class,
+            ReferensiKategoriSeeder::class,
+            ProdukSeeder::class,
         ]);
     }
 }

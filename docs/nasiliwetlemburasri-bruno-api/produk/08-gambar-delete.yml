@@ -1,0 +1,83 @@
+info:
+  name: 08-gambar-delete
+  type: http
+  seq: 8
+
+http:
+  method: DELETE
+  url: "{{base_url}}/produk/1/gambar/1"
+  headers:
+    - name: Authorization
+      value: Bearer {{auth_token}}
+
+docs: |-
+  # DELETE /produk/{id}/gambar/{gambarId} — Hapus Satu Gambar Detail
+
+  Menghapus satu baris `produk_gambar` (gambar detail) milik produk **beserta file fisiknya** di disk `public`.
+
+  ## Tabel Parameter
+
+  | Parameter | Lokasi | Tipe | Wajib | Keterangan |
+  | --- | --- | --- | --- | --- |
+  | id | Path | integer | Ya | ID produk (contoh `1` = Ayam Bakar) |
+  | gambarId | Path | integer | Ya | ID baris `produk_gambar` (contoh `1` = gambar detail ber-`urutan: 1`) |
+  | Authorization | Header | string | Ya | `Bearer {{auth_token}}` |
+
+  ## Contoh Request
+
+  ```http
+  DELETE {{base_url}}/produk/1/gambar/1
+  Authorization: Bearer {{auth_token}}
+  ```
+
+  ## Contoh Response SUKSES (200)
+
+  ```json
+  {
+    "success": true,
+    "message": "Gambar produk berhasil dihapus.",
+    "data": null
+  }
+  ```
+
+  ## Contoh Response ERROR
+
+  **404 Not Found** — `gambarId` tidak ada **atau** gambar bukan milik produk `id` (atau produk tidak ada):
+
+  ```json
+  {
+    "success": false,
+    "message": "Gambar produk tidak ditemukan.",
+    "data": null
+  }
+  ```
+
+  **401 Unauthorized**: `{ "message": "Unauthenticated." }`
+
+  **403 Forbidden** (tanpa permission `produk.update`):
+
+  ```json
+  {
+    "message": "Anda tidak memiliki izin untuk melakukan tindakan ini.",
+    "required_permission": "produk.update"
+  }
+  ```
+
+  ## Catatan Validasi
+
+  - Tidak ada validasi body. Pencarian gambar dibatasi pada `produk_id = id` (`$produk->gambar()->find($gambarId)`),
+    sehingga `gambarId` milik produk lain → 404.
+
+  ## Catatan Penting
+
+  - File fisik gambar (`path_gambar`) ikut dihapus dari disk `public` setelah baris DB dihapus.
+  - Endpoint ini hanya untuk **gambar detail**; `gambar_utama` dihapus/diganti lewat update produk (`04-update`).
+  - `urutan` gambar lain tidak di-renumber setelah penghapusan.
+  - Permission: `produk.update`.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

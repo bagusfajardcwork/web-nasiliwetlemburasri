@@ -10,6 +10,82 @@ http:
     - name: Authorization
       value: Bearer {{auth_token}}
 
+
+docs: |-
+  # GET /referensi — Daftar Semua Referensi
+
+  Mengambil seluruh data tabel `referensi` (semua `jenis`) **tanpa pagination**,
+  diurutkan berdasarkan `nama_referensi`.
+
+  ## Tabel Parameter
+
+  | Parameter | Lokasi | Tipe | Wajib | Keterangan |
+  | --- | --- | --- | --- | --- |
+  | Authorization | Header | string | Ya | `Bearer {{auth_token}}` |
+
+  Tidak ada parameter query, path, maupun body.
+
+  ## Contoh Request
+
+  ```http
+  GET {{base_url}}/referensi
+  Authorization: Bearer {{auth_token}}
+  ```
+
+  ## Contoh Response SUKSES (200)
+
+  ```json
+  {
+    "message": "Data referensi berhasil diambil.",
+    "data": [
+      {
+        "id": 1,
+        "jenis": 0,
+        "nama_referensi": "Aksi CRUD",
+        "deskripsi": "Aksi dari pengguna seperti Create, Read, Update, Delete",
+        "is_active": true
+      },
+      {
+        "id": 2,
+        "jenis": 1,
+        "nama_referensi": "create",
+        "deskripsi": "untuk aksi insert/input ke table",
+        "is_active": true
+      },
+      {
+        "id": 6,
+        "jenis": 2,
+        "nama_referensi": "Makanan",
+        "deskripsi": "Kategori utama untuk seluruh menu makanan.",
+        "is_active": true
+      }
+    ]
+  }
+  ```
+
+  ## Contoh Response ERROR
+
+  **401 Unauthorized** (token tidak dikirim / kadaluarsa):
+
+  ```json
+  { "message": "Unauthenticated." }
+  ```
+
+  ## Catatan Validasi
+
+  - Endpoint baca, tidak ada validasi input.
+
+  ## Catatan Model & Kolom Baru
+
+  - Endpoint generik ini hanya mengembalikan kolom `id, jenis, nama_referensi, deskripsi, is_active`
+    (`select(...)` terbatas di `ReferensiController@index`).
+  - Kolom baru hasil migration kategori produk — `parent_id`, `slug`, `urutan`, `icon` — **belum diekspos** di sini.
+    Untuk data kategori produk lengkap (tree / flat / CRUD) gunakan folder `referensi/kategori-produk/`.
+  - Model `Referensi` kini punya: **auto-slug** saat event `saving` (khusus `jenis = 2` bila `slug` kosong),
+    scope **`kategoriProduk()`** (`jenis = 2` DAN `is_active = 1`), serta relasi **`parent()`** dan **`children()`**.
+  - Nilai `jenis`: `0` = referensi umum, `1` = aksi CRUD, `2` = kategori produk.
+  - Format response endpoint generik = `{ message, data }` (tanpa `success`), berbeda dari endpoint modul produk.
+
 settings:
   encodeUrl: true
   timeout: 0

@@ -19,6 +19,97 @@ http:
         "is_active": true
       }
 
+
+docs: |-
+  # PUT /referensi/{id} — Ubah Referensi
+
+  Memperbarui satu baris referensi berdasarkan `id`.
+  Catatan: nama file `referensi--jenis_referensi.yml` adalah warisan penamaan — method & URL sebenarnya
+  adalah update **by id** (`PUT /referensi/3`).
+
+  ## Tabel Parameter
+
+  | Parameter | Lokasi | Tipe | Wajib | Keterangan |
+  | --- | --- | --- | --- | --- |
+  | id | Path | integer | Ya | ID referensi yang diubah (contoh `3` = `read`, seed `ReferensiSeeder`) |
+  | jenis | Body (JSON) | integer | Ya | `0` = referensi umum, `1` = aksi CRUD, `2` = kategori produk |
+  | nama_referensi | Body (JSON) | Ya | Maks 150, unik kecuali milik baris ini sendiri |
+  | deskripsi | Body (JSON) | Tidak | Nullable, maks 255 |
+  | is_active | Body (JSON) | Tidak | Nullable boolean |
+  | Authorization | Header | string | Ya | `Bearer {{auth_token}}` |
+
+  ## Contoh Request
+
+  ```http
+  PUT {{base_url}}/referensi/3
+  Authorization: Bearer {{auth_token}}
+  Content-Type: application/json
+
+  {
+    "jenis": 0,
+    "nama_referensi": "Aksi CRUD Dummy Testing",
+    "deskripsi": "Untuk aksi create. read, update, delete",
+    "is_active": true
+  }
+  ```
+
+  ## Contoh Response SUKSES (200)
+
+  Response `data` = `$referensi->fresh()` sehingga **seluruh kolom** (termasuk kolom baru) ikut dikembalikan:
+
+  ```json
+  {
+    "message": "Referensi berhasil diperbarui.",
+    "data": {
+      "id": 3,
+      "jenis": 0,
+      "nama_referensi": "Aksi CRUD Dummy Testing",
+      "deskripsi": "Untuk aksi create. read, update, delete",
+      "is_active": true,
+      "created_at": "2026-12-14T15:45:07.000000Z",
+      "updated_at": "2026-12-14T15:45:07.000000Z",
+      "parent_id": null,
+      "slug": null,
+      "urutan": 0,
+      "icon": null
+    }
+  }
+  ```
+
+  ## Contoh Response ERROR
+
+  **422 Unprocessable Entity** (validasi gagal):
+
+  ```json
+  {
+    "message": "The nama referensi has already been taken.",
+    "errors": {
+      "nama_referensi": ["The nama referensi has already been taken."]
+    }
+  }
+  ```
+
+  **404 Not Found** (`findOrFail`, id tidak ada):
+
+  ```json
+  { "message": "No query results for model [App\\Models\\Referensi] 999." }
+  ```
+
+  **401 Unauthorized**: `{ "message": "Unauthenticated." }`
+
+  ## Catatan Validasi
+
+  - **Bukan partial update**: `jenis` dan `nama_referensi` tetap wajib dikirim; `deskripsi` dan `is_active` nullable.
+  - `nama_referensi` unik dengan pengecualian baris ini sendiri (`Rule::unique(...)->ignore($id)`).
+  - Kolom baru `parent_id`, `slug`, `urutan`, `icon` tidak divalidasi di sini (diabaikan bila dikirim).
+
+  ## Catatan Model & Kolom Baru
+
+  - Model `Referensi` punya auto-slug saat `saving` (khusus `jenis = 2`, bila `slug` kosong),
+    scope `kategoriProduk()` (`jenis = 2` + `is_active = 1`), relasi `parent()` / `children()`.
+  - Untuk mengubah kategori produk (termasuk `parent_id`, `slug`, `urutan`, `icon`, validasi anti-hierarki
+    melingkar) gunakan `PUT /referensi/kategori-produk/{id}`.
+
 settings:
   encodeUrl: true
   timeout: 0

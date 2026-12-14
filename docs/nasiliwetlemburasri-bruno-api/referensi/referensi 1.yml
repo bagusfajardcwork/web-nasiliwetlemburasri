@@ -19,6 +19,84 @@ http:
         "is_active": true
       }
 
+
+docs: |-
+  # POST /referensi — Tambah Referensi
+
+  Menambahkan satu baris baru ke tabel `referensi`.
+
+  ## Tabel Parameter (Body JSON)
+
+  | Field | Tipe | Wajib | Keterangan |
+  | --- | --- | --- | --- |
+  | jenis | integer | Ya | `0` = referensi umum, `1` = aksi CRUD, `2` = kategori produk |
+  | nama_referensi | string | Ya | Maks 150 karakter, **unik di seluruh tabel** `referensi` |
+  | deskripsi | string \| null | Tidak | Maks 255 karakter |
+  | is_active | boolean | Tidak | Default `true` bila tidak dikirim |
+
+  ## Contoh Request
+
+  ```http
+  POST {{base_url}}/referensi
+  Authorization: Bearer {{auth_token}}
+  Content-Type: application/json
+
+  {
+    "jenis": 0,
+    "nama_referensi": "Aksi CRUD Dummy Testing",
+    "deskripsi": "Untuk aksi create. read, update, delete",
+    "is_active": true
+  }
+  ```
+
+  ## Contoh Response SUKSES (201)
+
+  ```json
+  {
+    "message": "Referensi berhasil ditambahkan.",
+    "data": {
+      "jenis": 0,
+      "nama_referensi": "Aksi CRUD Dummy Testing",
+      "deskripsi": "Untuk aksi create. read, update, delete",
+      "is_active": true,
+      "updated_at": "2026-12-14T15:44:41.000000Z",
+      "created_at": "2026-12-14T15:44:41.000000Z",
+      "id": 10
+    }
+  }
+  ```
+
+  ## Contoh Response ERROR
+
+  **422 Unprocessable Entity** (validasi gagal):
+
+  ```json
+  {
+    "message": "The nama referensi has already been taken. (and 1 more error)",
+    "errors": {
+      "nama_referensi": ["The nama referensi has already been taken."],
+      "jenis": ["The jenis field is required."]
+    }
+  }
+  ```
+
+  **401 Unauthorized**: `{ "message": "Unauthenticated." }`
+
+  ## Catatan Validasi
+
+  - `jenis` wajib integer; `nama_referensi` wajib string maks 150 + `unique:referensi,nama_referensi`;
+    `deskripsi` nullable string maks 255; `is_active` nullable boolean (default `true`).
+  - Kolom baru **`parent_id`, `slug`, `urutan`, `icon` tidak divalidasi di endpoint ini** — jika dikirim akan
+    diabaikan. Untuk CRUD kategori produk gunakan `POST /referensi/kategori-produk`.
+
+  ## Catatan Model & Kolom Baru
+
+  - Model `Referensi` punya **auto-slug** (event `saving`): jika `jenis = 2` dan `slug` kosong, slug dibentuk dari
+    `nama_referensi` dan dibuat unik dalam `jenis = 2` (suffix `-1`, `-2`, dst. bila bentrok). Jadi mengirim
+    `"jenis": 2` lewat endpoint ini akan tetap menyimpan `slug` otomatis, tetapi `parent_id`/`urutan`/`icon` tetap `null`.
+  - Scope `kategoriProduk()` = `jenis = 2` + `is_active = 1`; relasi `parent()` dan `children()` tersedia di model.
+  - Response `data` berisi atribut model yang terisi + `id` + timestamp; atribut yang tidak di-set tidak muncul.
+
 settings:
   encodeUrl: true
   timeout: 0

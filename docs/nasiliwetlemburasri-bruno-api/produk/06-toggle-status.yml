@@ -1,0 +1,151 @@
+info:
+  name: 06-toggle-status
+  type: http
+  seq: 6
+
+http:
+  method: PUT
+  url: "{{base_url}}/produk/1"
+  headers:
+    - name: Authorization
+      value: Bearer {{auth_token}}
+  body:
+    type: json
+    data: |-
+      {
+        "status": "nonaktif"
+      }
+
+docs: |-
+  # PUT /produk/{id} — Ubah Status Produk
+
+  > **Catatan route:** backend **tidak punya** endpoint khusus `PATCH /produk/{id}/status`.
+  > Perubahan status dilakukan lewat update produk: `PUT /produk/{id}` dengan body JSON `{ "status": ... }`
+  > (tanpa file, sehingga JSON `PUT` biasa aman — tidak terkena batasan multipart pada PUT).
+
+  Nilai `status` yang sah: `draft`, `aktif`, `nonaktif` (`Produk::STATUSES`).
+
+  ## Tabel Parameter
+
+  | Parameter | Lokasi | Tipe | Wajib | Keterangan |
+  | --- | --- | --- | --- | --- |
+  | id | Path | integer | Ya | ID produk (contoh `1` = Ayam Bakar) |
+  | status | Body (JSON) | Ya | `draft` / `aktif` / `nonaktif` |
+  | Authorization | Header | string | Ya | `Bearer {{auth_token}}` |
+
+  ## Contoh Request
+
+  ```http
+  PUT {{base_url}}/produk/1
+  Authorization: Bearer {{auth_token}}
+  Content-Type: application/json
+
+  {
+    "status": "nonaktif"
+  }
+  ```
+
+  ## Contoh Response SUKSES (200)
+
+  Response memuat **seluruh produk** (sama seperti update produk), bukan hanya field status:
+
+  ```json
+  {
+    "success": true,
+    "message": "Produk berhasil diperbarui.",
+    "data": {
+      "id": 1,
+      "nama_produk": "Ayam Bakar",
+      "slug": "ayam-bakar",
+      "sku": "PRD-202612-6177",
+      "kategori_id": 8,
+      "kategori": {
+        "id": 8,
+        "jenis": 2,
+        "parent_id": 6,
+        "nama_referensi": "Menu Ayam",
+        "slug": "menu-ayam",
+        "urutan": 1,
+        "icon": "lunch_dining",
+        "deskripsi": "Aneka olahan ayam: bakar, kalasan, goreng, dan penyet.",
+        "is_active": true
+      },
+      "harga": "20000.00",
+      "harga_coret": null,
+      "stok": 50,
+      "stok_minimum": 0,
+      "berat": 250,
+      "porsi": "1 porsi",
+      "waktu_persiapan": 15,
+      "is_halal": true,
+      "is_preorder": false,
+      "is_rekomendasi": true,
+      "deskripsi": "Ayam bakar bumbu kecap manis dengan aroma rempah yang harum. Disajikan hangat bersama sambal dan lalapan segar.",
+      "gambar_utama": null,
+      "gambar_utama_url": null,
+      "status": "nonaktif",
+      "gambar": [],
+      "varian": [],
+      "total_stok": 50,
+      "created_by": 1,
+      "updated_by": 1,
+      "created_at": "2026-12-14T16:01:44.000000Z",
+      "updated_at": "2026-12-14T16:25:31.000000Z",
+      "deleted_at": null
+    }
+  }
+  ```
+
+  ## Contoh Response ERROR
+
+  **422** — nilai `status` tidak dikenal:
+
+  ```json
+  {
+    "message": "The selected status is invalid.",
+    "errors": {
+      "status": ["The selected status is invalid."]
+    }
+  }
+  ```
+
+  **404 Not Found**:
+
+  ```json
+  {
+    "success": false,
+    "message": "Produk tidak ditemukan.",
+    "data": null
+  }
+  ```
+
+  **401 Unauthorized**: `{ "message": "Unauthenticated." }`
+
+  **403 Forbidden** (tanpa permission `produk.update`):
+
+  ```json
+  {
+    "message": "Anda tidak memiliki izin untuk melakukan tindakan ini.",
+    "required_permission": "produk.update"
+  }
+  ```
+
+  ## Catatan Validasi
+
+  - `status`: `sometimes|nullable|in:draft,aktif,nonaktif`; pesan validasi default Laravel (Inggris).
+  - Hanya field `status` yang dikirim → field lain tidak berubah (partial update).
+
+  ## Catatan Penting
+
+  - Tidak ada endpoint `PATCH /produk/{id}/status` di backend; gunakan `PUT /produk/{id}` (JSON) seperti di atas.
+    Ubah status lewat `PUT /produk/{id}` = **update** (`updated_by` & `updated_at` ikut berubah).
+  - Status `draft` → produk belum tampil di katalog; `nonaktif` → disembunyikan; `aktif` → tampil.
+  - `status` juga bisa di-set saat create (`POST /produk`) atau saat update multipart (`04-update`, `_method=PUT`).
+  - Permission: `produk.update`.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

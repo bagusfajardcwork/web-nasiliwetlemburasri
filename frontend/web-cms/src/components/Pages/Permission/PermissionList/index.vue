@@ -130,7 +130,6 @@ async function loadPermissions() {
     );
 
     const result = response.data;
-    console.log("Data permissions berhasil dimuat:", result);
 
     permissions.value = result.data.map(mapApiPermission);
 
@@ -141,8 +140,6 @@ async function loadPermissions() {
       totalPages: result.pagination.totalPages,
     };
   } catch (error: unknown) {
-    console.error("Gagal memuat data permissions:", error);
-
     errorMessage.value = "Gagal memuat data permissions.";
     toastError(toast, errorMessage.value);
   } finally {
@@ -214,7 +211,6 @@ async function deletePermission() {
 
     toastSuccess(toast, "Permission berhasil dihapus.");
   } catch (error: unknown) {
-    console.error("Gagal menghapus permission:", error);
 
     toastError(toast, "Gagal menghapus permission.");
   } finally {

@@ -1,0 +1,166 @@
+info:
+  name: 09-varian-list
+  type: http
+  seq: 9
+
+http:
+  method: GET
+  url: "{{base_url}}/produk/12"
+  headers:
+    - name: Authorization
+      value: Bearer {{auth_token}}
+
+docs: |-
+  # GET /produk/{id} — Daftar Varian Produk
+
+  > **Catatan route:** backend **tidak punya** endpoint khusus `GET /produk/{id}/varian`.
+  > Daftar varian **selalu disertakan** pada detail produk (`GET /produk/{id}`) di field `varian`
+  > (urut `urutan` lalu `id`), dan juga muncul di list (`GET /produk`). File ini memakai detail produk
+  > Teh Pucuk (`id` 12) yang punya 2 varian hasil seed.
+
+  ## Tabel Parameter
+
+  | Parameter | Lokasi | Tipe | Wajib | Keterangan |
+  | --- | --- | --- | --- | --- |
+  | id | Path | integer | Ya | ID produk (contoh `12` = Teh Pucuk; `1` = Ayam Bakar tanpa varian) |
+  | Authorization | Header | string | Ya | `Bearer {{auth_token}}` |
+
+  Field tiap item `varian` (`ProdukVarianResource`):
+
+  | Field | Tipe | Keterangan |
+  | --- | --- | --- |
+  | id | integer | ID varian (`produk_varian`) |
+  | produk_id | integer | ID produk pemilik |
+  | nama_varian | string | Nama varian (mis. `Regular`, `Jumbo`) |
+  | sku_varian | string \| null | SKU varian (boleh null) |
+  | harga_tambahan | string desimal | Tambahan harga (`decimal:2`, boleh negatif); `"3000.00"` = +3.000 |
+  | stok | integer | Stok varian |
+  | keterangan | string \| null | Keterangan bebas |
+  | urutan | integer | Urutan tampil |
+  | is_active | boolean | Status aktif varian |
+
+  ## Contoh Request
+
+  ```http
+  GET {{base_url}}/produk/12
+  Authorization: Bearer {{auth_token}}
+  ```
+
+  ## Contoh Response SUKSES (200)
+
+  ```json
+  {
+    "success": true,
+    "message": "Detail produk berhasil diambil.",
+    "data": {
+      "id": 12,
+      "nama_produk": "Teh Pucuk",
+      "slug": "teh-pucuk",
+      "sku": "PRD-202612-1857",
+      "kategori_id": 9,
+      "kategori": {
+        "id": 9,
+        "jenis": 2,
+        "parent_id": 7,
+        "nama_referensi": "Teh",
+        "slug": "teh",
+        "urutan": 1,
+        "icon": "local_drink",
+        "deskripsi": "Aneka minuman teh kemasan maupun seduhan.",
+        "is_active": true
+      },
+      "harga": "20000.00",
+      "harga_coret": null,
+      "stok": 100,
+      "stok_minimum": 0,
+      "berat": 350,
+      "porsi": "1 botol 350ml",
+      "waktu_persiapan": 1,
+      "is_halal": true,
+      "is_preorder": false,
+      "is_rekomendasi": false,
+      "deskripsi": "Teh melati dalam kemasan botol 350ml, manisnya pas dan segar disajikan dingin. Pendamping tepat untuk menu ayam.",
+      "gambar_utama": null,
+      "gambar_utama_url": null,
+      "status": "aktif",
+      "gambar": [],
+      "varian": [
+        {
+          "id": 1,
+          "produk_id": 12,
+          "nama_varian": "Regular",
+          "sku_varian": null,
+          "harga_tambahan": "0.00",
+          "stok": 60,
+          "keterangan": "Ukuran standar 350ml.",
+          "urutan": 1,
+          "is_active": true
+        },
+        {
+          "id": 2,
+          "produk_id": 12,
+          "nama_varian": "Jumbo",
+          "sku_varian": null,
+          "harga_tambahan": "3000.00",
+          "stok": 40,
+          "keterangan": "Ukuran jumbo, lebih puas.",
+          "urutan": 2,
+          "is_active": true
+        }
+      ],
+      "total_stok": 200,
+      "created_by": 1,
+      "creator_name": "Administrator",
+      "updated_by": 1,
+      "updater_name": "Administrator",
+      "created_at": "2026-12-14T16:01:44.000000Z",
+      "updated_at": "2026-12-14T16:01:44.000000Z",
+      "deleted_at": null
+    }
+  }
+  ```
+
+  ## Contoh Response ERROR
+
+  **404 Not Found**:
+
+  ```json
+  {
+    "success": false,
+    "message": "Produk tidak ditemukan.",
+    "data": null
+  }
+  ```
+
+  **401 Unauthorized**: `{ "message": "Unauthenticated." }`
+
+  **403 Forbidden** (tanpa permission `produk.read`):
+
+  ```json
+  {
+    "message": "Anda tidak memiliki izin untuk melakukan tindakan ini.",
+    "required_permission": "produk.read"
+  }
+  ```
+
+  ## Catatan Validasi
+
+  - Tidak ada input selain `id` produk.
+
+  ## Catatan Penting
+
+  - **Tidak ada** endpoint `GET /produk/{id}/varian` — data varian ada di `data.varian` pada `GET /produk/{id}`
+    (dan `GET /produk` untuk list).
+  - **`harga_final` tidak dikirim backend** — hitung di frontend: `harga_final = produk.harga + varian.harga_tambahan`.
+    Contoh: Regular = `20000.00 + 0.00` = `20000.00`; Jumbo = `20000.00 + 3000.00` = `23000.00`.
+  - `harga_tambahan` boleh negatif (mis. `-1000.00` untuk varian diskon).
+  - `total_stok` = `stok` + jumlah `stok` semua varian (100 + 60 + 40 = 200).
+  - Varian yang `is_active: false` tetap ikut dikembalikan (tidak difilter backend).
+  - Permission: `produk.read`.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

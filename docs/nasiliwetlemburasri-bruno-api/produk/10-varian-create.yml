@@ -1,0 +1,179 @@
+info:
+  name: 10-varian-create
+  type: http
+  seq: 10
+
+http:
+  method: POST
+  url: "{{base_url}}/produk/12/varian"
+  headers:
+    - name: Authorization
+      value: Bearer {{auth_token}}
+  body:
+    type: json
+    data: |-
+      {
+        "nama_varian": "Dingin",
+        "sku_varian": null,
+        "harga_tambahan": 1000,
+        "stok": 25,
+        "keterangan": "Disajikan dingin.",
+        "is_active": true
+      }
+
+docs: |-
+  # POST /produk/{id}/varian — Tambah Varian Produk
+
+  Menambahkan satu varian ke produk. `harga_tambahan` **boleh negatif** (mis. varian diskon).
+  `harga_final` varian = `produk.harga + harga_tambahan` (dihitung di frontend — tidak dikirim backend).
+
+  ## Tabel Parameter
+
+  | Parameter | Lokasi | Tipe | Wajib | Keterangan |
+  | --- | --- | --- | --- | --- |
+  | id | Path | integer | Ya | ID produk (contoh `12` = Teh Pucuk, sudah punya varian `Regular` & `Jumbo`) |
+  | nama_varian | Body (JSON) | Ya | Maks 150 ("Nama varian wajib diisi.") |
+  | sku_varian | Body (JSON) | Tidak | Maks 50, unik di `produk_varian` ("SKU varian sudah digunakan.") |
+  | harga_tambahan | Body (JSON) | Tidak | Numeric, **boleh negatif**, default `0` |
+  | stok | Body (JSON) | Tidak | Integer min `0`, default `0` |
+  | keterangan | Body (JSON) | Tidak | Maks 255 |
+  | urutan | Body (JSON) | Tidak | Integer min `0`; tidak dikirim → `max(urutan) + 1` |
+  | is_active | Body (JSON) | Tidak | Boolean, default `true` |
+  | Authorization | Header | string | Ya | `Bearer {{auth_token}}` |
+
+  ## Contoh Request
+
+  ```http
+  POST {{base_url}}/produk/12/varian
+  Authorization: Bearer {{auth_token}}
+  Content-Type: application/json
+
+  {
+    "nama_varian": "Dingin",
+    "sku_varian": null,
+    "harga_tambahan": 1000,
+    "stok": 25,
+    "keterangan": "Disajikan dingin.",
+    "is_active": true
+  }
+  ```
+
+  ## Contoh Response SUKSES (201)
+
+  `urutan` terisi otomatis `3` (varian seed: Regular urutan 1, Jumbo urutan 2):
+
+  ```json
+  {
+    "success": true,
+    "message": "Varian produk berhasil ditambahkan.",
+    "data": {
+      "id": 3,
+      "produk_id": 12,
+      "nama_varian": "Dingin",
+      "sku_varian": null,
+      "harga_tambahan": "1000.00",
+      "stok": 25,
+      "keterangan": "Disajikan dingin.",
+      "urutan": 3,
+      "is_active": true
+    }
+  }
+  ```
+
+  Contoh `harga_tambahan` negatif (varian diskon):
+
+  ```json
+  {
+    "nama_varian": "Tanpa Es",
+    "harga_tambahan": -1000,
+    "stok": 10
+  }
+  ```
+
+  ```json
+  {
+    "success": true,
+    "message": "Varian produk berhasil ditambahkan.",
+    "data": {
+      "id": 4,
+      "produk_id": 12,
+      "nama_varian": "Tanpa Es",
+      "sku_varian": null,
+      "harga_tambahan": "-1000.00",
+      "stok": 10,
+      "keterangan": null,
+      "urutan": 4,
+      "is_active": true
+    }
+  }
+  ```
+
+  ## Contoh Response ERROR
+
+  **422** — `nama_varian` kosong:
+
+  ```json
+  {
+    "message": "Nama varian wajib diisi.",
+    "errors": {
+      "nama_varian": ["Nama varian wajib diisi."]
+    }
+  }
+  ```
+
+  **422** — `sku_varian` duplikat:
+
+  ```json
+  {
+    "message": "SKU varian sudah digunakan.",
+    "errors": {
+      "sku_varian": ["SKU varian sudah digunakan."]
+    }
+  }
+  ```
+
+  **404 Not Found** (produk tidak ada / sudah di-soft-delete):
+
+  ```json
+  {
+    "success": false,
+    "message": "Produk tidak ditemukan.",
+    "data": null
+  }
+  ```
+
+  **401 Unauthorized**: `{ "message": "Unauthenticated." }`
+
+  **403 Forbidden** (tanpa permission `produk.update`):
+
+  ```json
+  {
+    "message": "Anda tidak memiliki izin untuk melakukan tindakan ini.",
+    "required_permission": "produk.update"
+  }
+  ```
+
+  ## Catatan Validasi
+
+  - `nama_varian`: `required|string|max:150`.
+  - `sku_varian`: `nullable|string|max:50|unique:produk_varian,sku_varian`.
+  - `harga_tambahan`: `nullable|numeric` — **tanpa** `min:0`, jadi nilai negatif sah.
+  - `stok`: `nullable|integer|min:0`; `urutan`: `nullable|integer|min:0`; `is_active`: `nullable|boolean`.
+  - Semua field selain `nama_varian` opsional dengan default: `harga_tambahan=0`, `stok=0`, `urutan=max+1`, `is_active=true`.
+
+  ## Catatan Penting
+
+  - `harga_final` **tidak** ada di response — hitung di frontend: `produk.harga + varian.harga_tambahan`
+    (mis. Teh Pucuk `20000 + 1000` = `21000`).
+  - `harga_tambahan` disimpan `decimal:2` → dikembalikan sebagai string (`"1000.00"`, `"-1000.00"`).
+  - Varian juga bisa dikirim sekaligus saat create produk (`POST /produk` → `varian[0][...]`) atau
+    disinkronkan saat update produk (`04-update` → field `varian`).
+  - Menambah varian mengubah `total_stok` produk (stok utama + total stok varian).
+  - Permission: `produk.update`.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

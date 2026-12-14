@@ -1,0 +1,128 @@
+info:
+  name: kategori-produk
+  type: http
+  seq: 9
+
+http:
+  method: GET
+  url: "{{base_url}}/referensi/kategori-produk"
+  headers:
+    - name: Authorization
+      value: Bearer {{auth_token}}
+  params:
+    - name: all
+      value: "1"
+      type: query
+
+docs: |-
+  # GET /referensi/kategori-produk — Tree Kategori Produk
+
+  Mengambil kategori produk (tabel `referensi`, `jenis = 2`) dalam bentuk **tree hierarki**
+  (`children` bertingkat). Urutan tiap level: `urutan` ASC lalu `nama_referensi` ASC.
+
+  ## Tabel Parameter
+
+  | Parameter | Lokasi | Tipe | Wajib | Keterangan |
+  | --- | --- | --- | --- | --- |
+  | all | Query | boolean | Tidak | `1`/`true` = sertakan kategori `is_active = 0` (halaman manajemen). Kosong/`0` = hanya kategori aktif (`jenis = 2` DAN `is_active = 1`) |
+  | Authorization | Header | string | Ya | `Bearer {{auth_token}}` |
+
+  ## Contoh Request
+
+  ```http
+  GET {{base_url}}/referensi/kategori-produk?all=1
+  Authorization: Bearer {{auth_token}}
+  ```
+
+  ## Contoh Response SUKSES (200)
+
+  ```json
+  {
+    "success": true,
+    "message": "Data kategori produk berhasil diambil.",
+    "data": [
+      {
+        "id": 6,
+        "parent_id": null,
+        "nama_referensi": "Makanan",
+        "slug": "makanan",
+        "urutan": 1,
+        "icon": "restaurant",
+        "deskripsi": "Kategori utama untuk seluruh menu makanan.",
+        "is_active": true,
+        "children": [
+          {
+            "id": 8,
+            "parent_id": 6,
+            "nama_referensi": "Menu Ayam",
+            "slug": "menu-ayam",
+            "urutan": 1,
+            "icon": "lunch_dining",
+            "deskripsi": "Aneka olahan ayam: bakar, kalasan, goreng, dan penyet.",
+            "is_active": true,
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "parent_id": null,
+        "nama_referensi": "Minuman",
+        "slug": "minuman",
+        "urutan": 2,
+        "icon": "local_cafe",
+        "deskripsi": "Kategori utama untuk seluruh menu minuman.",
+        "is_active": true,
+        "children": [
+          {
+            "id": 9,
+            "parent_id": 7,
+            "nama_referensi": "Teh",
+            "slug": "teh",
+            "urutan": 1,
+            "icon": "local_drink",
+            "deskripsi": "Aneka minuman teh kemasan maupun seduhan.",
+            "is_active": true,
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+  ```
+
+  ## Contoh Response ERROR
+
+  **401 Unauthorized**:
+
+  ```json
+  { "message": "Unauthenticated." }
+  ```
+
+  **403 Forbidden** (tanpa permission `produk.read`):
+
+  ```json
+  {
+    "message": "Anda tidak memiliki izin untuk melakukan tindakan ini.",
+    "required_permission": "produk.read"
+  }
+  ```
+
+  ## Catatan Validasi
+
+  Tidak ada validasi body. Parameter `all` dibaca dengan `$request->boolean('all')`.
+
+  ## Catatan Penting
+
+  - Kategori produk = baris `referensi` dengan `jenis = 2`, hierarki lewat `parent_id` (self-referencing).
+  - Default (`all` kosong) memakai scope `kategoriProduk()`: `jenis = 2` + `is_active = 1`.
+  - Data seed (`ReferensiKategoriSeeder`): 6 Makanan, 7 Minuman, 8 Menu Ayam (parent 6), 9 Teh (parent 7).
+  - Format response modul produk = `{ success, message, data }` (berbeda dari endpoint referensi generik `{ message, data }`).
+  - Permission: `produk.read`.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

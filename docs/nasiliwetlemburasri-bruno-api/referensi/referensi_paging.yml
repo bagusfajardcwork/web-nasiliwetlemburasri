@@ -20,6 +20,82 @@ http:
       value: ""
       type: query
 
+
+docs: |-
+  # GET /referensi_paging — Referensi Umum (Pagination)
+
+  Mengambil daftar referensi **jenis = 0** dengan pagination dan pencarian nama.
+
+  ## Tabel Parameter
+
+  | Parameter | Lokasi | Tipe | Wajib | Keterangan |
+  | --- | --- | --- | --- | --- |
+  | page | Query | integer | Tidak | Halaman, min `1`, default `1` |
+  | perPage | Query | integer | Tidak | Jumlah per halaman, `1`–`100`, default `10` |
+  | search | Query | string | Tidak | Maks 100 karakter; `LIKE %search%` pada `nama_referensi` |
+  | Authorization | Header | string | Ya | `Bearer {{auth_token}}` |
+
+  ## Contoh Request
+
+  ```http
+  GET {{base_url}}/referensi_paging?page=1&perPage=10&search=
+  Authorization: Bearer {{auth_token}}
+  ```
+
+  ## Contoh Response SUKSES (200)
+
+  ```json
+  {
+    "message": "Data referensi berhasil diambil.",
+    "data": [
+      {
+        "id": 1,
+        "jenis": 0,
+        "nama_referensi": "Aksi CRUD",
+        "deskripsi": "Aksi dari pengguna seperti Create, Read, Update, Delete",
+        "is_active": true,
+        "created_at": "2026-12-14T15:45:07.000000Z",
+        "updated_at": "2026-12-14T15:45:07.000000Z"
+      }
+    ],
+    "pagination": {
+      "currentPage": 1,
+      "perPage": 10,
+      "total": 1,
+      "totalPages": 1
+    }
+  }
+  ```
+
+  ## Contoh Response ERROR
+
+  **422 Unprocessable Entity** (parameter di luar batas):
+
+  ```json
+  {
+    "message": "The per page field must not be greater than 100.",
+    "errors": {
+      "perPage": ["The per page field must not be greater than 100."]
+    }
+  }
+  ```
+
+  **401 Unauthorized**: `{ "message": "Unauthenticated." }`
+
+  ## Catatan Validasi
+
+  - `page`: nullable integer min 1; `perPage`: nullable integer 1–100 (default 10); `search`: nullable string maks 100.
+
+  ## Catatan Penting & Kolom Baru
+
+  - Endpoint ini **selalu memfilter `jenis = 0`** (hard-coded) — data `jenis = 1` (aksi CRUD) dan `jenis = 2`
+    (kategori produk) **tidak akan muncul** di sini. Gunakan `GET /jenis_referensi_paging/{jenis}` untuk jenis lain.
+  - Kolom yang dikembalikan: `id, jenis, nama_referensi, deskripsi, is_active, created_at, updated_at`
+    (kolom baru `parent_id, slug, urutan, icon` belum diekspos di endpoint generik ini).
+  - Model `Referensi`: auto-slug saat `saving` (khusus `jenis = 2`), scope `kategoriProduk()`
+    (`jenis = 2` + `is_active = 1`), relasi `parent()` / `children()`.
+  - Format response = `{ message, data, pagination }` (tanpa `success`).
+
 settings:
   encodeUrl: true
   timeout: 0

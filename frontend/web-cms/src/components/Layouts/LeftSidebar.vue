@@ -76,6 +76,37 @@
           </RouterLink>
         </li>
 
+        <!-- Produk (menu + sub-menu) -->
+        <li
+            v-if="auth.hasPermission('produk.read')"
+            class="menu-item"
+            :class="{ open: isOpen('produk') }"
+        >
+          <a
+              href="javascript:void(0);"
+              class="menu-link menu-toggle"
+              @click="toggleMenu('produk')"
+          >
+            <span class="material-symbols-outlined menu-icon">
+              restaurant_menu
+            </span>
+            <span class="title">Produk</span>
+          </a>
+
+          <ul class="menu-sub" v-show="isOpen('produk')">
+            <li class="menu-item">
+              <RouterLink to="/produk" class="menu-link">
+                Daftar Produk
+              </RouterLink>
+            </li>
+            <li class="menu-item">
+              <RouterLink to="/produk/kategori" class="menu-link">
+                Kategori Produk
+              </RouterLink>
+            </li>
+          </ul>
+        </li>
+
         <li class="menu-title small text-uppercase">
           <span class="menu-title-text">AKUN</span>
         </li>
@@ -92,15 +123,38 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from "vue";
-import { useRouter } from "vue-router";
+import { onMounted, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import feather from "feather-icons";
 import stateStore from "../../utils/store";
 import { useAuthStore } from "../../stores/auth.store";
 
 const router = useRouter();
+const route = useRoute();
 const auth = useAuthStore();
 const stateStoreInstance = stateStore;
+
+// Sub-menu yang sedang terbuka (mengikuti pola LeftSidebarBackup Trezo).
+const openMenu = ref<string | null>(null);
+
+function toggleMenu(menu: string) {
+  openMenu.value = openMenu.value === menu ? null : menu;
+}
+
+function isOpen(menu: string) {
+  return openMenu.value === menu;
+}
+
+// Buka submenu Produk otomatis saat berada di halaman /produk* (termasuk setelah refresh).
+watch(
+  () => route.path,
+  (path) => {
+    if (path.startsWith("/produk")) {
+      openMenu.value = "produk";
+    }
+  },
+  { immediate: true }
+);
 
 async function handleLogout() {
   await auth.logout();

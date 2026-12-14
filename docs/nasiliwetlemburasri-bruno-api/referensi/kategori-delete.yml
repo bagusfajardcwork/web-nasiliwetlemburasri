@@ -1,0 +1,107 @@
+info:
+  name: kategori-delete
+  type: http
+  seq: 13
+
+http:
+  method: DELETE
+  url: "{{base_url}}/referensi/kategori-produk/8"
+  headers:
+    - name: Authorization
+      value: Bearer {{auth_token}}
+
+docs: |-
+  # DELETE /referensi/kategori-produk/{id} — Hapus Kategori Produk
+
+  Menghapus kategori produk (`jenis = 2`) dengan **2 proteksi berurutan**:
+
+  1. Tolak bila kategori masih punya **sub-kategori** (`children()->exists()`).
+  2. Tolak bila kategori masih **dipakai produk** — dicek dengan `Produk::withTrashed()` (produk ter-soft-delete
+     tetap dihitung karena FK `produk.kategori_id = ON DELETE RESTRICT`).
+
+  ## Tabel Parameter
+
+  | Parameter | Lokasi | Tipe | Wajib | Keterangan |
+  | --- | --- | --- | --- | --- |
+  | id | Path | integer | Ya | ID kategori produk (`jenis = 2`); contoh `8` = Menu Ayam |
+  | Authorization | Header | string | Ya | `Bearer {{auth_token}}` |
+
+  ## Contoh Request
+
+  ```http
+  DELETE {{base_url}}/referensi/kategori-produk/8
+  Authorization: Bearer {{auth_token}}
+  ```
+
+  ## Contoh Response SUKSES (200)
+
+  ```json
+  {
+    "success": true,
+    "message": "Kategori produk berhasil dihapus.",
+    "data": null
+  }
+  ```
+
+  ## Contoh Response ERROR
+
+  **422 Unprocessable Entity** — kategori masih punya sub-kategori (contoh: hapus id `6` Makanan):
+
+  ```json
+  {
+    "success": false,
+    "message": "Kategori masih memiliki sub-kategori. Pindahkan atau hapus sub-kategori terlebih dahulu.",
+    "data": null
+  }
+  ```
+
+  **422 Unprocessable Entity** — kategori masih dipakai produk:
+
+  ```json
+  {
+    "success": false,
+    "message": "Kategori masih digunakan oleh produk. Pindahkan produk ke kategori lain terlebih dahulu.",
+    "data": null
+  }
+  ```
+
+  **404 Not Found** (id tidak ada, atau id ada tapi `jenis != 2`):
+
+  ```json
+  {
+    "success": false,
+    "message": "Kategori produk tidak ditemukan.",
+    "data": null
+  }
+  ```
+
+  **401 Unauthorized**: `{ "message": "Unauthenticated." }`
+
+  **403 Forbidden** (tanpa permission `produk.delete`):
+
+  ```json
+  {
+    "message": "Anda tidak memiliki izin untuk melakukan tindakan ini.",
+    "required_permission": "produk.delete"
+  }
+  ```
+
+  ## Catatan Validasi & Proteksi
+
+  - Status penolakan adalah **422 Unprocessable Entity** (bukan 409), dan body hanya berisi `message`
+    — **tidak ada** field `children_count` maupun `used_by_products`.
+  - Urutan pengecekan: sub-kategori dulu → baru pemakaian produk.
+  - Pengecekan produk memakai `withTrashed()` → produk soft-delete tetap menahan penghapusan kategori.
+  - Hapus `referensi` lewat endpoint generik `DELETE /referensi/{id}` tidak punya proteksi ini (bisa menabrak FK).
+
+  ## Catatan Penting
+
+  - Hanya melayani baris `jenis = 2` (`findKategoriProduk`); id `jenis` lain → 404.
+  - Permission: `produk.delete`.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

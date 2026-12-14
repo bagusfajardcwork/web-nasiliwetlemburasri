@@ -13,6 +13,67 @@ http:
     type: json
     data: "{}"
 
+
+docs: |-
+  # DELETE /referensi/{id} — Hapus Referensi
+
+  Menghapus satu baris referensi berdasarkan `id`.
+
+  > **PERHATIAN (URL file ini):** `url` pada file ini masih mengarah ke `{{base_url}}/roles/1`
+  > (warisan copy-paste dari folder `roles/`). URL belum diubah — usulan koreksi: `{{base_url}}/referensi/1`.
+
+  ## Tabel Parameter
+
+  | Parameter | Lokasi | Tipe | Wajib | Keterangan |
+  | --- | --- | --- | --- | --- |
+  | id | Path | integer | Ya | ID referensi yang dihapus (contoh `1` = Aksi CRUD) |
+  | Authorization | Header | string | Ya | `Bearer {{auth_token}}` |
+
+  Body JSON `{}` pada file ini tidak diperlukan (endpoint menghapus berdasarkan `id` di path).
+
+  ## Contoh Request
+
+  ```http
+  DELETE {{base_url}}/referensi/1
+  Authorization: Bearer {{auth_token}}
+  ```
+
+  ## Contoh Response SUKSES (200)
+
+  ```json
+  {
+    "message": "Referensi berhasil dihapus."
+  }
+  ```
+
+  ## Contoh Response ERROR
+
+  **404 Not Found** (`findOrFail`, id tidak ada):
+
+  ```json
+  { "message": "No query results for model [App\\Models\\Referensi] 999." }
+  ```
+
+  **500 Server Error** (menghapus baris `jenis = 2` yang masih direferensikan `produk.kategori_id`,
+  FK `ON DELETE RESTRICT`):
+
+  ```json
+  { "message": "Server Error" }
+  ```
+
+  **401 Unauthorized**: `{ "message": "Unauthenticated." }`
+
+  ## Catatan Validasi & Proteksi
+
+  - Endpoint generik ini **tidak punya proteksi 409/422** — langsung `findOrFail()->delete()`.
+  - Proteksi penghapusan hanya ada di endpoint kategori produk `DELETE /referensi/kategori-produk/{id}`:
+    - **422** bila kategori masih punya sub-kategori, atau masih dipakai produk (termasuk produk soft-delete).
+  - Gunakan endpoint `kategori-produk` untuk menghapus baris `jenis = 2` agar tidak menabrak FK restrict (500).
+
+  ## Catatan Model & Kolom Baru
+
+  - Model `Referensi`: auto-slug (`saving`, khusus `jenis = 2`), scope `kategoriProduk()`, relasi `parent()` / `children()`.
+
 settings:
   encodeUrl: true
   timeout: 0

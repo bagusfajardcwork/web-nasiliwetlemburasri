@@ -1,0 +1,139 @@
+info:
+  name: 11-varian-update
+  type: http
+  seq: 11
+
+http:
+  method: PUT
+  url: "{{base_url}}/produk/12/varian/2"
+  headers:
+    - name: Authorization
+      value: Bearer {{auth_token}}
+  body:
+    type: json
+    data: |-
+      {
+        "harga_tambahan": 3500,
+        "stok": 45
+      }
+
+docs: |-
+  # PUT /produk/{id}/varian/{varianId} — Ubah Satu Varian
+
+  Memperbarui satu varian produk secara **parsial** (semua field `sometimes`).
+  Contoh: ubah varian `Jumbo` (`varianId = 2`) milik Teh Pucuk (`id = 12`).
+
+  ## Tabel Parameter
+
+  | Parameter | Lokasi | Tipe | Wajib | Keterangan |
+  | --- | --- | --- | --- | --- |
+  | id | Path | integer | Ya | ID produk (contoh `12`) |
+  | varianId | Path | integer | Ya | ID varian (contoh `2` = Jumbo) |
+  | nama_varian | Body (JSON) | Tidak | Bila dikirim: wajib, maks 150 |
+  | sku_varian | Body (JSON) | Tidak | Maks 50, unik (mengabaikan varian ini) |
+  | harga_tambahan | Body (JSON) | Tidak | Numeric, boleh negatif |
+  | stok | Body (JSON) | Tidak | Integer min `0` |
+  | keterangan | Body (JSON) | Tidak | Maks 255 |
+  | urutan | Body (JSON) | Tidak | Integer min `0` |
+  | is_active | Body (JSON) | Tidak | Boolean |
+  | Authorization | Header | string | Ya | `Bearer {{auth_token}}` |
+
+  ## Contoh Request
+
+  ```http
+  PUT {{base_url}}/produk/12/varian/2
+  Authorization: Bearer {{auth_token}}
+  Content-Type: application/json
+
+  {
+    "harga_tambahan": 3500,
+    "stok": 45
+  }
+  ```
+
+  ## Contoh Response SUKSES (200)
+
+  ```json
+  {
+    "success": true,
+    "message": "Varian produk berhasil diperbarui.",
+    "data": {
+      "id": 2,
+      "produk_id": 12,
+      "nama_varian": "Jumbo",
+      "sku_varian": null,
+      "harga_tambahan": "3500.00",
+      "stok": 45,
+      "keterangan": "Ukuran jumbo, lebih puas.",
+      "urutan": 2,
+      "is_active": true
+    }
+  }
+  ```
+
+  ## Contoh Response ERROR
+
+  **422** — `nama_varian` dikirim kosong:
+
+  ```json
+  {
+    "message": "Nama varian wajib diisi.",
+    "errors": {
+      "nama_varian": ["Nama varian wajib diisi."]
+    }
+  }
+  ```
+
+  **422** — `sku_varian` duplikat dengan varian lain:
+
+  ```json
+  {
+    "message": "SKU varian sudah digunakan.",
+    "errors": {
+      "sku_varian": ["SKU varian sudah digunakan."]
+    }
+  }
+  ```
+
+  **404 Not Found** — varian tidak ada **atau** bukan milik produk `id` (atau produk tidak ada):
+
+  ```json
+  {
+    "success": false,
+    "message": "Varian produk tidak ditemukan.",
+    "data": null
+  }
+  ```
+
+  **401 Unauthorized**: `{ "message": "Unauthenticated." }`
+
+  **403 Forbidden** (tanpa permission `produk.update`):
+
+  ```json
+  {
+    "message": "Anda tidak memiliki izin untuk melakukan tindakan ini.",
+    "required_permission": "produk.update"
+  }
+  ```
+
+  ## Catatan Validasi
+
+  - Semua field `sometimes` → kirim hanya yang berubah; body `{}` lolos validasi tanpa perubahan.
+  - `nama_varian` bila dikirim tetap `required` (tidak boleh string kosong).
+  - `sku_varian` unik dengan `->ignore($varianId)`.
+  - `harga_tambahan` numeric tanpa `min:0` (negatif sah).
+
+  ## Catatan Penting
+
+  - Pencarian varian dibatasi pada produk `id` (`$produk->varian()->find($varianId)`) → varian milik produk lain = 404.
+  - Untuk mengubah **banyak varian sekaligus** (atau menghapus yang tidak ada di payload), gunakan update produk
+    (`04-update`) dengan field `varian[]` — di sana daftar varian disinkronkan penuh.
+  - `harga_final` (produk.harga + harga_tambahan) dihitung di frontend.
+  - Permission: `produk.update`.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

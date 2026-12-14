@@ -1,0 +1,156 @@
+info:
+  name: kategori-update
+  type: http
+  seq: 12
+
+http:
+  method: PUT
+  url: "{{base_url}}/referensi/kategori-produk/8"
+  headers:
+    - name: Authorization
+      value: Bearer {{auth_token}}
+  body:
+    type: json
+    data: |-
+      {
+        "nama_referensi": "Menu Ayam",
+        "parent_id": 6,
+        "urutan": 2,
+        "icon": "lunch_dining",
+        "deskripsi": "Aneka olahan ayam: bakar, kalasan, goreng, dan penyet.",
+        "is_active": true
+      }
+
+docs: |-
+  # PUT /referensi/kategori-produk/{id} — Ubah Kategori Produk
+
+  Memperbarui kategori produk (`jenis = 2`) secara **partial** — kirim hanya field yang berubah.
+  Semua field memakai rule `sometimes`, jadi body `{}` pun lolos validasi (tidak ada perubahan).
+
+  ## Tabel Parameter
+
+  | Parameter | Lokasi | Tipe | Wajib | Keterangan |
+  | --- | --- | --- | --- | --- |
+  | id | Path | integer | Ya | ID kategori produk (`jenis = 2`); contoh `8` = Menu Ayam |
+  | nama_referensi | Body (JSON) | Tidak | Bila dikirim: wajib, maks 150, unik (kecuali diri sendiri) |
+  | parent_id | Body (JSON) | Tidak | `null` = jadikan kategori utama; harus `jenis = 2`; **tidak boleh diri sendiri / turunannya** |
+  | slug | Body (JSON) | Tidak | Maks 170, unik di antara `jenis = 2` (kecuali diri sendiri). `null` → auto-slug ulang dari nama |
+  | urutan | Body (JSON) | Tidak | Min `0` |
+  | icon | Body (JSON) | Tidak | Maks 50 |
+  | deskripsi | Body (JSON) | Tidak | Maks 255 |
+  | is_active | Body (JSON) | Tidak | Boolean |
+  | Authorization | Header | string | Ya | `Bearer {{auth_token}}` |
+
+  ## Contoh Request
+
+  ```http
+  PUT {{base_url}}/referensi/kategori-produk/8
+  Authorization: Bearer {{auth_token}}
+  Content-Type: application/json
+
+  {
+    "nama_referensi": "Menu Ayam",
+    "parent_id": 6,
+    "urutan": 2,
+    "icon": "lunch_dining",
+    "deskripsi": "Aneka olahan ayam: bakar, kalasan, goreng, dan penyet.",
+    "is_active": true
+  }
+  ```
+
+  ## Contoh Response SUKSES (200)
+
+  ```json
+  {
+    "success": true,
+    "message": "Kategori produk berhasil diperbarui.",
+    "data": {
+      "id": 8,
+      "jenis": 2,
+      "parent_id": 6,
+      "nama_referensi": "Menu Ayam",
+      "slug": "menu-ayam",
+      "urutan": 2,
+      "icon": "lunch_dining",
+      "deskripsi": "Aneka olahan ayam: bakar, kalasan, goreng, dan penyet.",
+      "is_active": true
+    }
+  }
+  ```
+
+  ## Contoh Response ERROR
+
+  **422 Unprocessable Entity** — `parent_id` = id sendiri:
+
+  ```json
+  {
+    "message": "Kategori tidak dapat menjadi induk bagi dirinya sendiri.",
+    "errors": {
+      "parent_id": ["Kategori tidak dapat menjadi induk bagi dirinya sendiri."]
+    }
+  }
+  ```
+
+  **422 Unprocessable Entity** — `parent_id` menunjuk descendant (cegah loop):
+
+  ```json
+  {
+    "message": "Kategori induk tidak boleh berasal dari sub-kategori kategori ini.",
+    "errors": {
+      "parent_id": ["Kategori induk tidak boleh berasal dari sub-kategori kategori ini."]
+    }
+  }
+  ```
+
+  **422 Unprocessable Entity** — validasi field (nama/slug duplikat, parent bukan `jenis = 2`):
+
+  ```json
+  {
+    "message": "Kategori induk tidak valid.",
+    "errors": {
+      "parent_id": ["Kategori induk tidak valid."]
+    }
+  }
+  ```
+
+  **404 Not Found** (id tidak ada, atau id ada tapi `jenis != 2`):
+
+  ```json
+  {
+    "success": false,
+    "message": "Kategori produk tidak ditemukan.",
+    "data": null
+  }
+  ```
+
+  **401 Unauthorized**: `{ "message": "Unauthenticated." }`
+
+  **403 Forbidden** (tanpa permission `produk.update`):
+
+  ```json
+  {
+    "message": "Anda tidak memiliki izin untuk melakukan tindakan ini.",
+    "required_permission": "produk.update"
+  }
+  ```
+
+  ## Catatan Validasi
+
+  - Semua field `sometimes` (partial update); `nama_referensi` bila dikirim tetap tidak boleh kosong (`required`).
+  - `slug` unik di lingkup `jenis = 2` dengan `ignore($id)`; `nama_referensi` unik dengan `ignore($id)`.
+  - `parent_id` harus ada di `referensi` dengan `jenis = 2`.
+  - **Anti-loop**: `parent_id == id` ditolak; jika `parent_id` adalah keturunan dari kategori ini (`adalahKeturunan()`,
+    menelusuri rantai `parent_id` maks 50 langkah) → ditolak 422 di field `parent_id`.
+  - Endpoint hanya melayani baris `jenis = 2` (`findKategoriProduk`); id `jenis` lain → 404.
+
+  ## Catatan Penting
+
+  - Mengirim `"slug": null` akan memicu auto-slug ulang dari `nama_referensi` (hook `saving`, unik dalam `jenis = 2`).
+  - Response memakai `KategoriProdukResource`. Permission: `produk.update`.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

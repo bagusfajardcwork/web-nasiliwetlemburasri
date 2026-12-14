@@ -5,25 +5,40 @@ import { Service } from "@/services";
 import { useToast } from "vue-toastification";
 import { toastSuccess, toastError } from "@/utils/toast";
 import Multiselect from "vue-multiselect";
+import "vue-multiselect/dist/vue-multiselect.css";
 
 // ========================================
 // INTERFACES
 // ========================================
 
-interface Permission {
+interface PermissionPayload {
   module: string;
   action: string;
   description?: string | null;
 }
 
+interface PermissionItem {
+  id: number;
+  name: string;
+  module: string | null;
+  action: string | null;
+  description: string | null;
+}
+
 interface PermissionsResponse {
   message: string;
-  data: {
-    id: number;
-    module: string;
-    action: string;
-    description: string | null;
-  };
+  data: PermissionItem[];
+}
+
+// Bentuk opsi dari SelectizeController: { id, nama }.
+interface OpsiSelectize {
+  id: number;
+  nama: string;
+}
+
+interface OpsiSelectizeResponse {
+  message: string;
+  data: OpsiSelectize[];
 }
 
 // ========================================
@@ -36,7 +51,7 @@ const toast = useToast();
 const loading = ref(false);
 const loadingDetail = ref(false);
 const errorMessage = ref("");
-const permissions = ref<Permission[]>([]);
+const permissions = ref<PermissionItem[]>([]);
 const isEditMode = computed(() => route.params.id !== undefined);
 const permissionId = computed(() => Number(route.params.id));
 
@@ -63,6 +78,35 @@ const form = reactive({
 const errors = reactive({
   module: "",
   action: "",
+});
+
+// Opsi aksi diambil dari tabel referensi dengan jenis = 1 (Aksi CRUD).
+const jenisReferensiAksi = 1;
+const aksiOptions = ref<OpsiSelectize[]>([]);
+const loadingAksi = ref(false);
+
+// Opsi module diambil dari tabel modul.
+const modulOptions = ref<OpsiSelectize[]>([]);
+const loadingModul = ref(false);
+
+// Nilai yang dipilih vue-multiselect berupa objek { id, nama },
+// sedangkan payload ke backend memakai string nama.
+const selectedModul = computed<OpsiSelectize | null>({
+  get: () =>
+    modulOptions.value.find((item) => item.nama === form.module) ?? null,
+  set: (value) => {
+    form.module = value?.nama ?? "";
+    errors.module = "";
+  },
+});
+
+const selectedAksi = computed<OpsiSelectize | null>({
+  get: () =>
+    aksiOptions.value.find((item) => item.nama === form.action) ?? null,
+  set: (value) => {
+    form.action = value?.nama ?? "";
+    errors.action = "";
+  },
 });
 
 // ========================================
@@ -100,8 +144,94 @@ async function loadPermission() {
 }
 
 // ========================================
+// LOAD OPSI AKSI (SELECTIZE)
+// ========================================
+
+async function loadAksiOptions() {
+  loadingAksi.value = true;
+
+  try {
+    const response = await Service.get<OpsiSelectizeResponse>(
+      `/selectize/referensi/${jenisReferensiAksi}`
+    );
+
+    aksiOptions.value = response.data.data ?? [];
+  } catch (error: unknown) {
+    console.error("Gagal memuat opsi aksi:", error);
+
+    aksiOptions.value = [];
+    toastError(toast, "Gagal memuat daftar aksi.");
+  } finally {
+    loadingAksi.value = false;
+  }
+}
+
+// ========================================
+// LOAD OPSI MODUL (SELECTIZE)
+// ========================================
+
+async function loadModulOptions() {
+  loadingModul.value = true;
+
+  try {
+    const response = await Service.get<OpsiSelectizeResponse>(
+      "/selectize/modul"
+    );
+
+    modulOptions.value = response.data.data ?? [];
+  } catch (error: unknown) {
+    console.error("Gagal memuat opsi modul:", error);
+
+    modulOptions.value = [];
+    toastError(toast, "Gagal memuat daftar modul.");
+  } finally {
+    loadingModul.value = false;
+  }
+}
+
+// ========================================
+// LAZY LOAD OPSI SAAT DROPDOWN DIBUKA
+// ========================================
+
+// Data hanya di-fetch sekali saat dropdown pertama kali dibuka.
+// Kalau fetch sebelumnya gagal (opsi masih kosong), buka berikutnya mencoba lagi.
+function onAksiOpen() {
+  if (loadingAksi.value || aksiOptions.value.length > 0) return;
+
+  void loadAksiOptions();
+}
+
+function onModulOpen() {
+  if (loadingModul.value || modulOptions.value.length > 0) return;
+
+  void loadModulOptions();
+}
+
+// ========================================
 // VALIDATION
 // ========================================
+
+// Permission unik berdasarkan kombinasi module + action (case-insensitive).
+function isDuplicatePermission(): boolean {
+  const module = form.module.trim().toLowerCase();
+  const action = form.action.trim().toLowerCase();
+
+  return permissions.value.some(
+    (item) =>
+      (item.module ?? "").toLowerCase() === module &&
+      (item.action ?? "").toLowerCase() === action &&
+      (!isEditMode.value || item.id !== permissionId.value)
+  );
+}
+
+// Ambil pesan error dari respons backend (mis. 422 validasi duplikat).
+function getApiErrorMessage(error: unknown): string {
+  const apiError = error as {
+    response?: { data?: { message?: string } };
+  };
+
+  return apiError?.response?.data?.message ?? "";
+}
 
 function validateForm(): boolean {
   errors.module = "";
@@ -119,6 +249,13 @@ function validateForm(): boolean {
     valid = false;
   }
 
+  // Module + action yang sama tidak boleh dibuat dua kali.
+  if (valid && isDuplicatePermission()) {
+    errors.module =
+      "Permission dengan module dan action tersebut sudah tersedia.";
+    valid = false;
+  }
+
   return valid;
 }
 
@@ -131,7 +268,7 @@ async function handleSubmit() {
 
   if (!validateForm()) return;
 
-  const payload: Permission = {
+  const payload: PermissionPayload = {
     module: form.module.trim(),
     action: form.action.trim(),
     description: form.description.trim() || null,
@@ -150,13 +287,15 @@ async function handleSubmit() {
       toastSuccess(toast, "Permission berhasil ditambahkan.");
     }
 
-    await router.push("/permission");
+    await router.push("/permissions");
   } catch (error: unknown) {
     console.error("Gagal menyimpan permission:", error);
 
-    errorMessage.value = isEditMode.value
-      ? "Gagal memperbarui permission."
-      : "Gagal menambahkan permission.";
+    errorMessage.value =
+      getApiErrorMessage(error) ||
+      (isEditMode.value
+        ? "Gagal memperbarui permission."
+        : "Gagal menambahkan permission.");
 
     toastError(toast, errorMessage.value);
   } finally {
@@ -177,9 +316,9 @@ function goBack() {
 // ========================================
 
 onMounted(async () => {
-  await Promise.all([
-    loadPermission(),
-  ]);
+  // Opsi selectize (aksi & modul) tidak diambil di sini,
+  // melainkan saat dropdown-nya dibuka (lihat onAksiOpen / onModulOpen).
+  await loadPermission();
 });
 </script>
 
@@ -219,6 +358,7 @@ onMounted(async () => {
 
       <div
         v-if="loadingDetail"
+        
         class="text-center py-4"
       >
         <div class="spinner-border text-primary" role="status">
@@ -242,13 +382,31 @@ onMounted(async () => {
               Module <span class="text-danger">*</span>
             </label>
 
-            <BFormInput
-              id="module"
-              v-model="form.module"
-              placeholder="Masukkan module"
-              :disabled="loading"
-              :state="errors.module ? false : null"
-            />
+            <div
+              class="selectize-field"
+              :class="{ 'is-invalid': !!errors.module }"
+            >
+              <Multiselect
+                id="module"
+                v-model="selectedModul"
+                :options="modulOptions"
+                label="nama"
+                track-by="id"
+                placeholder="Pilih module"
+                :searchable="true"
+                :close-on-select="true"
+                :clear-on-select="false"
+                :show-labels="false"
+                :allow-empty="true"
+                :disabled="loading"
+                :loading="loadingModul"
+                @open="onModulOpen"
+              />
+            </div>
+
+            <div v-if="errors.module" class="text-danger small mt-1">
+              {{ errors.module }}
+            </div>
           </div>
           
           <!-- Aksi -->
@@ -257,13 +415,31 @@ onMounted(async () => {
               Aksi <span class="text-danger">*</span>
             </label>
 
-            <BFormInput
-              id="action"
-              v-model="form.action"
-              placeholder="Masukkan aksi"
-              :disabled="loading"
-              :state="errors.action ? false : null"
-            />
+            <div
+              class="selectize-field"
+              :class="{ 'is-invalid': !!errors.action }"
+            >
+              <Multiselect
+                id="action"
+                v-model="selectedAksi"
+                :options="aksiOptions"
+                label="nama"
+                track-by="id"
+                placeholder="Pilih aksi"
+                :searchable="true"
+                :close-on-select="true"
+                :clear-on-select="false"
+                :show-labels="false"
+                :allow-empty="true"
+                :disabled="loading"
+                :loading="loadingAksi"
+                @open="onAksiOpen"
+              />
+            </div>
+
+            <div v-if="errors.action" class="text-danger small mt-1">
+              {{ errors.action }}
+            </div>
           </div>
 
           <!-- Deskripsi -->
@@ -275,7 +451,7 @@ onMounted(async () => {
             <BFormInput
               id="description"
               v-model="form.description"
-              placeholder="Masukkan deskripsi"
+              placeholder="Masukan deskripsi"
               :disabled="loading"
               :state="errors.description ? false : null"
             />

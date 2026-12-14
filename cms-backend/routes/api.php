@@ -8,6 +8,8 @@ use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\PermissionController;
 use App\Http\Controllers\Api\V1\ModulController;
 use App\Http\Controllers\Api\V1\ReferensiController;
+use App\Http\Controllers\Api\V1\SelectizeController;
+use App\Http\Controllers\Api\V1\ProdukController;
 
 // AUTH
 Route::prefix('v1/auth')->group(function () {
@@ -102,6 +104,28 @@ Route::prefix('v1')
         Route::get('/referensi_paging', [ReferensiController::class, 'referensi_paging'])
             ->middleware('permission:referensi.read');
 
+        // KATEGORI PRODUK (referensi jenis = 2)
+        // WAJIB didaftarkan SEBELUM /referensi/{id} agar tidak tertangkap sebagai {id}.
+        Route::get('/referensi/kategori-produk', [ReferensiController::class, 'kategoriProdukTree'])
+            ->middleware('permission:produk.read');
+
+        Route::get('/referensi/kategori-produk/flat', [ReferensiController::class, 'kategoriProdukFlat'])
+            ->middleware('permission:produk.read');
+
+        Route::post('/referensi/kategori-produk', [ReferensiController::class, 'storeKategoriProduk'])
+            ->middleware('permission:produk.create');
+
+        Route::put('/referensi/kategori-produk/reorder', [ReferensiController::class, 'reorderKategoriProduk'])
+            ->middleware('permission:produk.update');
+
+        Route::put('/referensi/kategori-produk/{id}', [ReferensiController::class, 'updateKategoriProduk'])
+            ->whereNumber('id')
+            ->middleware('permission:produk.update');
+
+        Route::delete('/referensi/kategori-produk/{id}', [ReferensiController::class, 'destroyKategoriProduk'])
+            ->whereNumber('id')
+            ->middleware('permission:produk.delete');
+
         Route::get('/referensi/{id}', [ReferensiController::class, 'show'])
             ->middleware('permission:referensi.read');
 
@@ -116,4 +140,55 @@ Route::prefix('v1')
 
         Route::get('/jenis_referensi_paging/{jenis_referensi}', [ReferensiController::class, 'jenis_referensi_paging'])
             ->middleware('permission:referensi.read');
+
+        // PRODUK
+        Route::get('/produk', [ProdukController::class, 'index'])
+            ->middleware('permission:produk.read');
+
+        Route::get('/produk/{id}', [ProdukController::class, 'show'])
+            ->whereNumber('id')
+            ->middleware('permission:produk.read');
+
+        Route::post('/produk', [ProdukController::class, 'store'])
+            ->middleware('permission:produk.create');
+
+        Route::put('/produk/{id}', [ProdukController::class, 'update'])
+            ->whereNumber('id')
+            ->middleware('permission:produk.update');
+
+        Route::delete('/produk/{id}', [ProdukController::class, 'destroy'])
+            ->whereNumber('id')
+            ->middleware('permission:produk.delete');
+
+        // PRODUK - GAMBAR DETAIL
+        Route::post('/produk/{id}/gambar', [ProdukController::class, 'storeGambar'])
+            ->whereNumber('id')
+            ->middleware('permission:produk.update');
+
+        Route::delete('/produk/{id}/gambar/{gambarId}', [ProdukController::class, 'destroyGambar'])
+            ->whereNumber(['id', 'gambarId'])
+            ->middleware('permission:produk.update');
+
+        // PRODUK - VARIAN
+        Route::post('/produk/{id}/varian', [ProdukController::class, 'storeVarian'])
+            ->whereNumber('id')
+            ->middleware('permission:produk.update');
+
+        Route::put('/produk/{id}/varian/{varianId}', [ProdukController::class, 'updateVarian'])
+            ->whereNumber(['id', 'varianId'])
+            ->middleware('permission:produk.update');
+
+        Route::delete('/produk/{id}/varian/{varianId}', [ProdukController::class, 'destroyVarian'])
+            ->whereNumber(['id', 'varianId'])
+            ->middleware('permission:produk.update');
+
+        // SELECTIZE (pusat data untuk dropdown/selectize)
+        Route::prefix('selectize')->group(function () {
+            Route::get('/modul', [SelectizeController::class, 'modulOptions'])
+                ->middleware('permission:modul.read');
+
+            Route::get('/referensi/{jenis}', [SelectizeController::class, 'referensiOptions'])
+                ->whereNumber('jenis')
+                ->middleware('permission:referensi.read');
+        });
     });

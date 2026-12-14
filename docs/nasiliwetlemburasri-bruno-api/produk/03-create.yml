@@ -1,0 +1,338 @@
+info:
+  name: 03-create
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{base_url}}/produk"
+  headers:
+    - name: Authorization
+      value: Bearer {{auth_token}}
+  body:
+    type: multipart
+    data:
+      - name: nama_produk
+        type: text
+        value: Ayam Bakar Madu
+      - name: kategori_id
+        type: text
+        value: "8"
+      - name: harga
+        type: text
+        value: "25000"
+      - name: harga_coret
+        type: text
+        value: "30000"
+      - name: stok
+        type: text
+        value: "25"
+      - name: stok_minimum
+        type: text
+        value: "5"
+      - name: berat
+        type: text
+        value: "250"
+      - name: porsi
+        type: text
+        value: 1 porsi
+      - name: waktu_persiapan
+        type: text
+        value: "15"
+      - name: is_halal
+        type: text
+        value: "1"
+      - name: is_preorder
+        type: text
+        value: "0"
+      - name: is_rekomendasi
+        type: text
+        value: "0"
+      - name: deskripsi
+        type: text
+        value: Ayam bakar dengan olesan madu.
+      - name: gambar_utama
+        type: file
+        value: ""
+        contentType: image/jpeg
+      - name: gambar_detail[]
+        type: file
+        value: ""
+        contentType: image/jpeg
+      - name: gambar_detail[]
+        type: file
+        value: ""
+        contentType: image/jpeg
+      - name: varian[0][nama_varian]
+        type: text
+        value: Regular
+      - name: varian[0][harga_tambahan]
+        type: text
+        value: "0"
+      - name: varian[0][stok]
+        type: text
+        value: "10"
+
+docs: |-
+  # POST /produk — Tambah Produk (Multipart)
+
+  Menyimpan produk baru sekaligus **gambar utama**, **gambar detail (maks 5)**, dan **varian (opsional)**
+  dalam satu `DB::transaction`. `created_by`/`updated_by` diisi otomatis dari user yang login.
+
+  ## Tabel Parameter (multipart/form-data)
+
+  | Field | Tipe | Wajib | Keterangan |
+  | --- | --- | --- | --- |
+  | nama_produk | string | Ya | Maks 150, unik di tabel `produk` ("Nama produk wajib diisi." / "Nama produk sudah terdaftar.") |
+  | sku | string | Tidak | Maks 50, unik. Kosong → **auto SKU `PRD-YYYYMM-XXXX`** (4 digit acak, unik termasuk soft-delete) |
+  | kategori_id | integer | Ya | Harus `referensi` **`jenis = 2`** ("Kategori wajib dipilih." / "Kategori tidak valid (harus kategori produk).") |
+  | harga | numeric | Ya | Min `0` ("Harga wajib diisi.") |
+  | harga_coret | numeric | Tidak | Min `0`, harus **≥ `harga`** ("Harga coret harus lebih besar atau sama dengan harga.") |
+  | stok | integer | Tidak | Min `0`, default `0` |
+  | stok_minimum | integer | Tidak | Min `0`, default `0` |
+  | berat | integer | Tidak | Min `0` (gram) |
+  | porsi | string | Tidak | Maks 50 |
+  | waktu_persiapan | integer | Tidak | Min `0`, maks `1440` (menit) |
+  | is_halal | boolean | Tidak | Default `true` |
+  | is_preorder | boolean | Tidak | Default `false` |
+  | is_rekomendasi | boolean | Tidak | Default `false` |
+  | deskripsi | string | Tidak | Teks bebas |
+  | status | string | Tidak | `draft` (default) / `aktif` / `nonaktif` |
+  | gambar_utama | file | Tidak | `jpg,jpeg,png,webp`, **maks 1MB** ("Ukuran gambar utama maksimal 1MB.") |
+  | gambar_detail[] | file[] | Tidak | Maks **5 file**, masing-masing `jpg,jpeg,png,webp`, maks 5MB |
+  | varian[0][nama_varian] | string | Ya* | *bila mengirim array varian; maks 150 ("Nama varian wajib diisi.") |
+  | varian[0][harga_tambahan] | numeric | Tidak | **Boleh negatif**, default `0` |
+  | varian[0][stok] | integer | Tidak | Min `0`, default `0` |
+  | varian[0][sku_varian] | string | Tidak | Maks 50, unik di `produk_varian`, `distinct` antar-baris payload |
+  | varian[0][keterangan] | string | Tidak | Maks 255 |
+  | varian[0][urutan] | integer | Tidak | Min `0`, default mengikuti urutan payload (1,2,...) |
+  | varian[0][is_active] | boolean | Tidak | Default `true` |
+  | Authorization | Header | string | Ya — `Bearer {{auth_token}}` |
+
+  ## Contoh Request
+
+  ```http
+  POST {{base_url}}/produk
+  Authorization: Bearer {{auth_token}}
+  Content-Type: multipart/form-data
+
+  nama_produk=Ayam Bakar Madu
+  kategori_id=8
+  harga=25000
+  harga_coret=30000
+  stok=25
+  stok_minimum=5
+  berat=250
+  porsi=1 porsi
+  waktu_persiapan=15
+  is_halal=1
+  is_preorder=0
+  is_rekomendasi=0
+  deskripsi=Ayam bakar dengan olesan madu.
+  gambar_utama=@ayam-bakar-madu.jpg
+  gambar_detail[]=@detail-1.jpg
+  gambar_detail[]=@detail-2.jpg
+  varian[0][nama_varian]=Regular
+  varian[0][harga_tambahan]=0
+  varian[0][stok]=10
+  ```
+
+  ## Contoh Response SUKSES (201)
+
+  `sku` & `slug` terisi otomatis (`status` default `draft` bila tidak dikirim):
+
+  ```json
+  {
+    "success": true,
+    "message": "Produk berhasil ditambahkan.",
+    "data": {
+      "id": 13,
+      "nama_produk": "Ayam Bakar Madu",
+      "slug": "ayam-bakar-madu",
+      "sku": "PRD-202612-9021",
+      "kategori_id": 8,
+      "kategori": {
+        "id": 8,
+        "jenis": 2,
+        "parent_id": 6,
+        "nama_referensi": "Menu Ayam",
+        "slug": "menu-ayam",
+        "urutan": 1,
+        "icon": "lunch_dining",
+        "deskripsi": "Aneka olahan ayam: bakar, kalasan, goreng, dan penyet.",
+        "is_active": true
+      },
+      "harga": "25000.00",
+      "harga_coret": "30000.00",
+      "stok": 25,
+      "stok_minimum": 5,
+      "berat": 250,
+      "porsi": "1 porsi",
+      "waktu_persiapan": 15,
+      "is_halal": true,
+      "is_preorder": false,
+      "is_rekomendasi": false,
+      "deskripsi": "Ayam bakar dengan olesan madu.",
+      "gambar_utama": "produk/2026-12/6f1b2c3d-9a8e-4f7b-8c1d-2e3f4a5b6c7d.jpg",
+      "gambar_utama_url": "http://127.0.0.1:8000/storage/produk/2026-12/6f1b2c3d-9a8e-4f7b-8c1d-2e3f4a5b6c7d.jpg",
+      "status": "draft",
+      "gambar": [
+        {
+          "id": 3,
+          "produk_id": 13,
+          "path_gambar": "produk/2026-12/0b9a8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d.jpg",
+          "url": "http://127.0.0.1:8000/storage/produk/2026-12/0b9a8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d.jpg",
+          "urutan": 1
+        },
+        {
+          "id": 4,
+          "produk_id": 13,
+          "path_gambar": "produk/2026-12/2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f.jpg",
+          "url": "http://127.0.0.1:8000/storage/produk/2026-12/2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f.jpg",
+          "urutan": 2
+        }
+      ],
+      "varian": [
+        {
+          "id": 3,
+          "produk_id": 13,
+          "nama_varian": "Regular",
+          "sku_varian": null,
+          "harga_tambahan": "0.00",
+          "stok": 10,
+          "keterangan": null,
+          "urutan": 1,
+          "is_active": true
+        }
+      ],
+      "total_stok": 35,
+      "created_by": 1,
+      "updated_by": 1,
+      "created_at": "2026-12-14T16:10:22.000000Z",
+      "updated_at": "2026-12-14T16:10:22.000000Z",
+      "deleted_at": null
+    }
+  }
+  ```
+
+  ## Contoh Response ERROR
+
+  **422** — field wajib belum diisi:
+
+  ```json
+  {
+    "message": "Nama produk wajib diisi.",
+    "errors": {
+      "nama_produk": ["Nama produk wajib diisi."],
+      "kategori_id": ["Kategori wajib dipilih."],
+      "harga": ["Harga wajib diisi."]
+    }
+  }
+  ```
+
+  **422** — `kategori_id` bukan kategori produk (`jenis != 2`, mis. `1` = Aksi CRUD):
+
+  ```json
+  {
+    "message": "Kategori tidak valid (harus kategori produk).",
+    "errors": {
+      "kategori_id": ["Kategori tidak valid (harus kategori produk)."]
+    }
+  }
+  ```
+
+  **422** — gambar utama > 1MB / format salah:
+
+  ```json
+  {
+    "message": "Ukuran gambar utama maksimal 1MB.",
+    "errors": {
+      "gambar_utama": ["Ukuran gambar utama maksimal 1MB."]
+    }
+  }
+  ```
+
+  ```json
+  {
+    "message": "Gambar utama harus berformat jpg, jpeg, png, atau webp.",
+    "errors": {
+      "gambar_utama": ["Gambar utama harus berformat jpg, jpeg, png, atau webp."]
+    }
+  }
+  ```
+
+  **422** — gambar detail lebih dari 5 file:
+
+  ```json
+  {
+    "message": "Gambar detail maksimal 5 file.",
+    "errors": {
+      "gambar_detail": ["Gambar detail maksimal 5 file."]
+    }
+  }
+  ```
+
+  **422** — `harga_coret` < `harga`:
+
+  ```json
+  {
+    "message": "Harga coret harus lebih besar atau sama dengan harga.",
+    "errors": {
+      "harga_coret": ["Harga coret harus lebih besar atau sama dengan harga."]
+    }
+  }
+  ```
+
+  **401 Unauthorized**: `{ "message": "Unauthenticated." }`
+
+  **403 Forbidden** (tanpa permission `produk.create`):
+
+  ```json
+  {
+    "message": "Anda tidak memiliki izin untuk melakukan tindakan ini.",
+    "required_permission": "produk.create"
+  }
+  ```
+
+  **500** — gagal menyimpan (transaksi gagal; file yang terlanjur tersimpan dibersihkan):
+
+  ```json
+  {
+    "success": false,
+    "message": "Gagal menyimpan produk.",
+    "data": null
+  }
+  ```
+
+  ## Catatan Validasi
+
+  - `nama_produk`: `required|string|max:150|unique:produk,nama_produk`.
+  - `kategori_id`: `required|integer|exists:referensi,id` **dengan syarat `jenis = 2`** (custom rule).
+  - `sku`: `nullable|string|max:50|unique:produk,sku`; kosong → auto-generate.
+  - `harga`: `required|numeric|min:0`; `harga_coret`: `nullable|numeric|min:0|gte:harga`.
+  - `waktu_persiapan`: `0`–`1440`; boolean lain `nullable|boolean`.
+  - `gambar_utama`: `nullable|file|max:1024|mimes:jpg,jpeg,png,webp` (1MB = 1024 KB).
+  - `gambar_detail`: `nullable|array|max:5`; tiap file `file|max:5120|mimes:jpg,jpeg,png,webp` (5MB).
+  - `varian.*`: `nama_varian` required (maks 150), `sku_varian` unik + `distinct`, `harga_tambahan` numeric
+    (boleh negatif), `stok`/`urutan` min 0, `is_active` boolean.
+
+  ## Catatan Penting
+
+  - **Auto-slug**: `Str::slug(nama_produk)` — unik terhadap produk lain **termasuk yang soft-delete**,
+    bentrok → suffix `-1`, `-2`, dst.
+  - **Auto-SKU**: format `PRD-YYYYMM-XXXX` (4 digit acak), dicek unik hingga 50 percobaan.
+  - File disimpan ke disk `public` di `storage/app/public/produk/{YYYY-MM}/{uuid}.{ext}`.
+    URL membutuhkan `php artisan storage:link`.
+  - `status` default `draft` (produk baru belum tampil di katalog publik sampai diubah ke `aktif`).
+  - `stok` default `0`; `total_stok` = `stok` + jumlah stok varian.
+  - Alternatif tanpa multipart: kirim JSON biasa (tanpa file) — semua field non-file bisa lewat JSON.
+  - Response 201 = `ProdukResource::fresh(['kategori','gambar','varian'])` → `creator_name`/`updater_name`
+    tidak disertakan (beda dengan detail).
+  - Permission: `produk.create`.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

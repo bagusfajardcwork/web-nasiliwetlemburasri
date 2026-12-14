@@ -64,13 +64,74 @@ class PermissionSeeder extends Seeder
                 'name' => 'permissions.delete',
                 'description' => 'Menghapus permission.',
             ],
+
+            // Modul
+            [
+                'name' => 'modul.read',
+                'description' => 'Melihat daftar dan detail modul.',
+            ],
+            [
+                'name' => 'modul.create',
+                'description' => 'Menambahkan modul.',
+            ],
+            [
+                'name' => 'modul.update',
+                'description' => 'Mengubah data modul.',
+            ],
+            [
+                'name' => 'modul.delete',
+                'description' => 'Menghapus modul.',
+            ],
+
+            // Referensi
+            [
+                'name' => 'referensi.read',
+                'description' => 'Melihat daftar dan detail referensi.',
+            ],
+            [
+                'name' => 'referensi.create',
+                'description' => 'Menambahkan referensi.',
+            ],
+            [
+                'name' => 'referensi.update',
+                'description' => 'Mengubah data referensi.',
+            ],
+            [
+                'name' => 'referensi.delete',
+                'description' => 'Menghapus referensi.',
+            ],
+
+            // Produk (mencakup Kategori Produk)
+            [
+                'name' => 'produk.read',
+                'description' => 'Melihat daftar dan detail produk serta kategori produk.',
+            ],
+            [
+                'name' => 'produk.create',
+                'description' => 'Menambahkan produk dan kategori produk.',
+            ],
+            [
+                'name' => 'produk.update',
+                'description' => 'Mengubah produk, gambar, varian, dan kategori produk.',
+            ],
+            [
+                'name' => 'produk.delete',
+                'description' => 'Menghapus produk dan kategori produk.',
+            ],
         ];
 
         // Simpan atau perbarui permission
         foreach ($permissions as $permission) {
+            // Nama permission berformat "module.action".
+            [$module, $action] = explode('.', $permission['name'], 2);
+
             Permission::updateOrCreate(
                 ['name' => $permission['name']],
-                ['description' => $permission['description']]
+                [
+                    'module' => $module,
+                    'action' => $action,
+                    'description' => $permission['description'],
+                ]
             );
         }
 
@@ -89,6 +150,18 @@ class PermissionSeeder extends Seeder
                 'permissions.create',
                 'permissions.update',
                 'permissions.delete',
+                'modul.read',
+                'modul.create',
+                'modul.update',
+                'modul.delete',
+                'referensi.read',
+                'referensi.create',
+                'referensi.update',
+                'referensi.delete',
+                'produk.read',
+                'produk.create',
+                'produk.update',
+                'produk.delete',
             ],
 
             'Supervisor' => [

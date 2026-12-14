@@ -1,0 +1,86 @@
+info:
+  name: 12-varian-delete
+  type: http
+  seq: 12
+
+http:
+  method: DELETE
+  url: "{{base_url}}/produk/12/varian/3"
+  headers:
+    - name: Authorization
+      value: Bearer {{auth_token}}
+
+docs: |-
+  # DELETE /produk/{id}/varian/{varianId} — Hapus Satu Varian
+
+  Menghapus satu varian produk (**hard delete** baris `produk_varian` — tabel varian tidak memakai soft delete).
+  Contoh: hapus varian `Dingin` (`varianId = 3`) milik Teh Pucuk (`id = 12`), hasil `10-varian-create`.
+
+  ## Tabel Parameter
+
+  | Parameter | Lokasi | Tipe | Wajib | Keterangan |
+  | --- | --- | --- | --- | --- |
+  | id | Path | integer | Ya | ID produk (contoh `12` = Teh Pucuk) |
+  | varianId | Path | integer | Ya | ID varian (contoh `3` = Dingin) |
+  | Authorization | Header | string | Ya | `Bearer {{auth_token}}` |
+
+  ## Contoh Request
+
+  ```http
+  DELETE {{base_url}}/produk/12/varian/3
+  Authorization: Bearer {{auth_token}}
+  ```
+
+  ## Contoh Response SUKSES (200)
+
+  ```json
+  {
+    "success": true,
+    "message": "Varian produk berhasil dihapus.",
+    "data": null
+  }
+  ```
+
+  ## Contoh Response ERROR
+
+  **404 Not Found** — varian tidak ada **atau** bukan milik produk `id` (atau produk tidak ada):
+
+  ```json
+  {
+    "success": false,
+    "message": "Varian produk tidak ditemukan.",
+    "data": null
+  }
+  ```
+
+  **401 Unauthorized**: `{ "message": "Unauthenticated." }`
+
+  **403 Forbidden** (tanpa permission `produk.update`):
+
+  ```json
+  {
+    "message": "Anda tidak memiliki izin untuk melakukan tindakan ini.",
+    "required_permission": "produk.update"
+  }
+  ```
+
+  ## Catatan Validasi
+
+  - Tidak ada validasi body. Pencarian dibatasi pada produk `id` (`$produk->varian()->find($varianId)`),
+    sehingga `varianId` milik produk lain → 404.
+
+  ## Catatan Penting
+
+  - **Hard delete** — tidak bisa di-restore (berbeda dari produk yang soft delete).
+  - Menghapus varian mengubah `total_stok` produk (stok utama + total stok varian).
+  - `urutan` varian lain tidak di-renumber setelah penghapusan.
+  - Untuk menghapus banyak varian sekaligus, kirim update produk (`04-update`) dengan array `varian` tanpa varian
+    yang mau dihapus — varian yang tidak ada di payload akan dihapus.
+  - Permission: `produk.update`.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

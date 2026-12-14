@@ -1,0 +1,157 @@
+info:
+  name: kategori-create
+  type: http
+  seq: 11
+
+http:
+  method: POST
+  url: "{{base_url}}/referensi/kategori-produk"
+  headers:
+    - name: Authorization
+      value: Bearer {{auth_token}}
+  body:
+    type: json
+    data: |-
+      {
+        "nama_referensi": "Paket Hemat",
+        "parent_id": 6,
+        "urutan": 2,
+        "icon": "set_meal",
+        "deskripsi": "Paket hemat untuk kategori makanan.",
+        "is_active": true
+      }
+
+docs: |-
+  # POST /referensi/kategori-produk — Tambah Kategori Produk
+
+  Menambahkan kategori produk baru. `jenis = 2` **di-set otomatis oleh backend** — jangan kirim field `jenis`.
+
+  ## Tabel Parameter (Body JSON)
+
+  | Field | Tipe | Wajib | Keterangan |
+  | --- | --- | --- | --- |
+  | nama_referensi | string | Ya | Maks 150 karakter, unik **di seluruh tabel `referensi`** (bukan hanya sesama `jenis = 2`) |
+  | parent_id | integer \| null | Tidak | ID induk; harus baris `referensi` dengan `jenis = 2`. `null`/tidak dikirim = kategori utama |
+  | slug | string \| null | Tidak | Maks 170, unik di antara `jenis = 2`. Kosong/`null` → **auto-slug** dari `nama_referensi` |
+  | urutan | integer | Tidak | Min `0`, default `0` |
+  | icon | string \| null | Tidak | Maks 50 (nama ikon Material Symbols, mis. `restaurant`) |
+  | deskripsi | string \| null | Tidak | Maks 255 |
+  | is_active | boolean | Tidak | Default `true` |
+
+  ## Contoh Request
+
+  ```http
+  POST {{base_url}}/referensi/kategori-produk
+  Authorization: Bearer {{auth_token}}
+  Content-Type: application/json
+
+  {
+    "nama_referensi": "Paket Hemat",
+    "parent_id": 6,
+    "urutan": 2,
+    "icon": "set_meal",
+    "deskripsi": "Paket hemat untuk kategori makanan.",
+    "is_active": true
+  }
+  ```
+
+  ## Contoh Response SUKSES (201)
+
+  `slug` terisi otomatis `"paket-hemat"` (dari `nama_referensi`):
+
+  ```json
+  {
+    "success": true,
+    "message": "Kategori produk berhasil ditambahkan.",
+    "data": {
+      "id": 10,
+      "jenis": 2,
+      "parent_id": 6,
+      "nama_referensi": "Paket Hemat",
+      "slug": "paket-hemat",
+      "urutan": 2,
+      "icon": "set_meal",
+      "deskripsi": "Paket hemat untuk kategori makanan.",
+      "is_active": true
+    }
+  }
+  ```
+
+  ## Contoh Response ERROR
+
+  **422 Unprocessable Entity** — nama duplikat:
+
+  ```json
+  {
+    "message": "Nama kategori sudah digunakan.",
+    "errors": {
+      "nama_referensi": ["Nama kategori sudah digunakan."]
+    }
+  }
+  ```
+
+  **422 Unprocessable Entity** — `parent_id` bukan kategori produk (`jenis != 2`) / tidak ada:
+
+  ```json
+  {
+    "message": "Kategori induk tidak valid.",
+    "errors": {
+      "parent_id": ["Kategori induk tidak valid."]
+    }
+  }
+  ```
+
+  **422 Unprocessable Entity** — slug duplikat:
+
+  ```json
+  {
+    "message": "Slug sudah digunakan kategori lain.",
+    "errors": {
+      "slug": ["Slug sudah digunakan kategori lain."]
+    }
+  }
+  ```
+
+  **401 Unauthorized**: `{ "message": "Unauthenticated." }`
+
+  **403 Forbidden** (tanpa permission `produk.create`):
+
+  ```json
+  {
+    "message": "Anda tidak memiliki izin untuk melakukan tindakan ini.",
+    "required_permission": "produk.create"
+  }
+  ```
+
+  **500** (gagal menyimpan, mis. error DB):
+
+  ```json
+  {
+    "success": false,
+    "message": "Gagal menambahkan kategori produk.",
+    "data": null
+  }
+  ```
+
+  ## Catatan Validasi
+
+  - `nama_referensi`: `required|string|max:150|unique:referensi,nama_referensi` (unik global satu tabel).
+  - `parent_id`: `nullable|integer|exists:referensi,id` **dengan syarat `jenis = 2`**.
+  - `slug`: `nullable|string|max:170|unique` di lingkup `jenis = 2`.
+  - `urutan`: `nullable|integer|min:0`; `icon`: `nullable|string|max:50`; `deskripsi`: `nullable|string|max:255`;
+    `is_active`: `nullable|boolean`.
+  - Field `jenis` tidak ada di rules → bila dikirim akan diabaikan; backend selalu memakai `jenis = 2`.
+
+  ## Catatan Penting
+
+  - **Auto-slug** (hook `saving` model `Referensi`): jika `jenis = 2` dan `slug` kosong → slug dibentuk dari
+    `Str::slug(nama_referensi)` (fallback `kategori`) dan dibuat unik dalam `jenis = 2` dengan suffix `-1`, `-2`, dst.
+  - Response memakai `KategoriProdukResource`: `{ id, jenis, parent_id, nama_referensi, slug, urutan, icon, deskripsi, is_active }`.
+  - Permission: `produk.create`.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

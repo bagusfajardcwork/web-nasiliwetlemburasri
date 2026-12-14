@@ -1,0 +1,144 @@
+info:
+  name: 07-gambar-upload
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{base_url}}/produk/1/gambar"
+  headers:
+    - name: Authorization
+      value: Bearer {{auth_token}}
+  body:
+    type: multipart
+    data:
+      - name: gambar
+        type: file
+        value: ""
+        contentType: image/jpeg
+
+docs: |-
+  # POST /produk/{id}/gambar — Tambah Satu Gambar Detail
+
+  Menambahkan **satu gambar detail** ke produk (multipart, field `gambar`). `urutan` diisi otomatis
+  `max(urutan) + 1` (gambar detail pertama = 1).
+
+  ## Tabel Parameter
+
+  | Parameter | Lokasi | Tipe | Wajib | Keterangan |
+  | --- | --- | --- | --- | --- |
+  | id | Path | integer | Ya | ID produk (contoh `1` = Ayam Bakar) |
+  | gambar | file (multipart) | Ya | `jpg,jpeg,png,webp`, **maks 5MB** (5120 KB) |
+  | Authorization | Header | string | Ya | `Bearer {{auth_token}}` |
+
+  ## Contoh Request
+
+  ```http
+  POST {{base_url}}/produk/1/gambar
+  Authorization: Bearer {{auth_token}}
+  Content-Type: multipart/form-data
+
+  gambar=@detail-1.jpg
+  ```
+
+  ## Contoh Response SUKSES (201)
+
+  ```json
+  {
+    "success": true,
+    "message": "Gambar produk berhasil ditambahkan.",
+    "data": {
+      "id": 1,
+      "produk_id": 1,
+      "path_gambar": "produk/2026-12/0b9a8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d.jpg",
+      "url": "http://127.0.0.1:8000/storage/produk/2026-12/0b9a8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d.jpg",
+      "urutan": 1
+    }
+  }
+  ```
+
+  ## Contoh Response ERROR
+
+  **422** — file tidak dikirim:
+
+  ```json
+  {
+    "message": "File gambar wajib dipilih.",
+    "errors": {
+      "gambar": ["File gambar wajib dipilih."]
+    }
+  }
+  ```
+
+  **422** — ukuran > 5MB:
+
+  ```json
+  {
+    "message": "Ukuran gambar detail maksimal 5MB.",
+    "errors": {
+      "gambar": ["Ukuran gambar detail maksimal 5MB."]
+    }
+  }
+  ```
+
+  **422** — format tidak didukung:
+
+  ```json
+  {
+    "message": "Gambar detail harus berformat jpg, jpeg, png, atau webp.",
+    "errors": {
+      "gambar": ["Gambar detail harus berformat jpg, jpeg, png, atau webp."]
+    }
+  }
+  ```
+
+  **404 Not Found**:
+
+  ```json
+  {
+    "success": false,
+    "message": "Produk tidak ditemukan.",
+    "data": null
+  }
+  ```
+
+  **401 Unauthorized**: `{ "message": "Unauthenticated." }`
+
+  **403 Forbidden** (tanpa permission `produk.update`):
+
+  ```json
+  {
+    "message": "Anda tidak memiliki izin untuk melakukan tindakan ini.",
+    "required_permission": "produk.update"
+  }
+  ```
+
+  **500** — gagal menyimpan (file baru dibersihkan):
+
+  ```json
+  {
+    "success": false,
+    "message": "Gagal menambahkan gambar produk.",
+    "data": null
+  }
+  ```
+
+  ## Catatan Validasi
+
+  - `gambar`: `required|file|max:5120|mimes:jpg,jpeg,png,webp`.
+  - Batas **5MB** — berbeda dari `gambar_utama` saat create/update produk yang dibatasi **1MB**.
+  - Batas jumlah 5 file **tidak** dicek di endpoint ini (hanya divalidasi pada `gambar_detail` saat create/update produk).
+
+  ## Catatan Penting
+
+  - File disimpan ke disk `public`: `storage/app/public/produk/{YYYY-MM}/{uuid}.{ext}` — butuh `php artisan storage:link`.
+  - Response memakai `ProdukGambarResource`: `{ id, produk_id, path_gambar, url, urutan }`.
+  - Endpoint ini **menambah** gambar detail; untuk mengganti `gambar_utama` gunakan update produk (`04-update`).
+  - Permission: `produk.update`.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

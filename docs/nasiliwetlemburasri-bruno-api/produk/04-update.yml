@@ -1,0 +1,236 @@
+info:
+  name: 04-update
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{base_url}}/produk/1"
+  headers:
+    - name: Authorization
+      value: Bearer {{auth_token}}
+  body:
+    type: multipart
+    data:
+      - name: _method
+        type: text
+        value: PUT
+      - name: harga
+        type: text
+        value: "22000"
+      - name: harga_coret
+        type: text
+        value: "25000"
+      - name: status
+        type: text
+        value: aktif
+      - name: gambar_utama
+        type: file
+        value: ""
+        contentType: image/jpeg
+      - name: gambar_detail[]
+        type: file
+        value: ""
+        contentType: image/jpeg
+
+docs: |-
+  # PUT /produk/{id} — Ubah Produk (Multipart, Parsial)
+
+  Memperbarui produk secara **parsial** — hanya field yang dikirim yang berubah.
+
+  > **PENTING (cara kirim):** route-nya `PUT /produk/{id}`, tetapi PHP tidak mem-parse body `multipart/form-data`
+  > pada method PUT asli. Karena itu file ini mengirim **`POST /produk/{id}` dengan field `_method=PUT`**
+  > (method spoofing Laravel — pola yang sama dipakai frontend).
+  > Untuk update **tanpa file** (mis. ubah `status`/`harga`), JSON `PUT` biasa juga bekerja.
+
+  ## Tabel Parameter (multipart/form-data)
+
+  | Field | Tipe | Wajib | Keterangan |
+  | --- | --- | --- | --- |
+  | id | Path | integer | Ya — ID produk (contoh `1` = Ayam Bakar) |
+  | _method | text | Ya* | *wajib saat mengirim multipart via POST; nilainya `PUT` |
+  | nama_produk | string | Tidak | Maks 150, unik (kecuali produk ini) |
+  | sku | string | Tidak | Maks 50, unik. **Kosong → SKU lama dipertahankan** (tidak di-generate ulang) |
+  | kategori_id | integer | Tidak | Harus `referensi` `jenis = 2` |
+  | harga | numeric | Tidak | Min `0` |
+  | harga_coret | numeric | Tidak | Min `0`, harus ≥ `harga` (bila `harga` dikirim) |
+  | stok / stok_minimum / berat | integer | Tidak | Min `0` |
+  | porsi | string | Tidak | Maks 50 |
+  | waktu_persiapan | integer | Tidak | `0`–`1440` |
+  | is_halal / is_preorder / is_rekomendasi | boolean | Tidak | — |
+  | deskripsi | string | Tidak | — |
+  | status | string | Tidak | `draft` / `aktif` / `nonaktif` |
+  | gambar_utama | file | Tidak | `jpg,jpeg,png,webp`, maks 1MB. **Mengganti file lama** (file lama dihapus setelah commit) |
+  | gambar_detail[] | file[] | Tidak | Maks 5 file, masing-masing maks 5MB — **ditambahkan** ke daftar gambar yang ada |
+  | varian[i][id] | integer | Tidak | Bila `varian` dikirim → **sinkronisasi penuh** daftar varian (lihat catatan) |
+  | varian[i][nama_varian] | string | Ya* | *bila mengirim array varian; maks 150 |
+  | varian[i][harga_tambahan] | numeric | Tidak | Boleh negatif |
+  | varian[i][stok] | integer | Tidak | Min `0` |
+  | varian[i][keterangan] | string | Tidak | Maks 255 |
+  | varian[i][urutan] | integer | Tidak | Min `0` |
+  | varian[i][is_active] | boolean | Tidak | — |
+  | varian[i][sku_varian] | string | Tidak | Maks 50, unik di `produk_varian` (mengabaikan varian dengan `id` yang sama) |
+  | Authorization | Header | string | Ya — `Bearer {{auth_token}}` |
+
+  ## Contoh Request
+
+  ```http
+  POST {{base_url}}/produk/1
+  Authorization: Bearer {{auth_token}}
+  Content-Type: multipart/form-data
+
+  _method=PUT
+  harga=22000
+  harga_coret=25000
+  status=aktif
+  gambar_utama=@ayam-bakar-baru.jpg
+  gambar_detail[]=@detail-tambahan.jpg
+  ```
+
+  ## Contoh Response SUKSES (200)
+
+  ```json
+  {
+    "success": true,
+    "message": "Produk berhasil diperbarui.",
+    "data": {
+      "id": 1,
+      "nama_produk": "Ayam Bakar",
+      "slug": "ayam-bakar",
+      "sku": "PRD-202612-6177",
+      "kategori_id": 8,
+      "kategori": {
+        "id": 8,
+        "jenis": 2,
+        "parent_id": 6,
+        "nama_referensi": "Menu Ayam",
+        "slug": "menu-ayam",
+        "urutan": 1,
+        "icon": "lunch_dining",
+        "deskripsi": "Aneka olahan ayam: bakar, kalasan, goreng, dan penyet.",
+        "is_active": true
+      },
+      "harga": "22000.00",
+      "harga_coret": "25000.00",
+      "stok": 50,
+      "stok_minimum": 0,
+      "berat": 250,
+      "porsi": "1 porsi",
+      "waktu_persiapan": 15,
+      "is_halal": true,
+      "is_preorder": false,
+      "is_rekomendasi": true,
+      "deskripsi": "Ayam bakar bumbu kecap manis dengan aroma rempah yang harum. Disajikan hangat bersama sambal dan lalapan segar.",
+      "gambar_utama": "produk/2026-12/8a7b6c5d-4e3f-4a2b-9c1d-0e9f8a7b6c5d.jpg",
+      "gambar_utama_url": "http://127.0.0.1:8000/storage/produk/2026-12/8a7b6c5d-4e3f-4a2b-9c1d-0e9f8a7b6c5d.jpg",
+      "status": "aktif",
+      "gambar": [
+        {
+          "id": 5,
+          "produk_id": 1,
+          "path_gambar": "produk/2026-12/1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d.jpg",
+          "url": "http://127.0.0.1:8000/storage/produk/2026-12/1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d.jpg",
+          "urutan": 1
+        }
+      ],
+      "varian": [],
+      "total_stok": 50,
+      "created_by": 1,
+      "updated_by": 1,
+      "created_at": "2026-12-14T16:01:44.000000Z",
+      "updated_at": "2026-12-14T16:20:05.000000Z",
+      "deleted_at": null
+    }
+  }
+  ```
+
+  ## Contoh Response ERROR
+
+  **422** — `harga_coret` lebih kecil dari `harga`:
+
+  ```json
+  {
+    "message": "Harga coret harus lebih besar atau sama dengan harga.",
+    "errors": {
+      "harga_coret": ["Harga coret harus lebih besar atau sama dengan harga."]
+    }
+  }
+  ```
+
+  **422** — validasi lain (nama/SKU duplikat, kategori bukan `jenis = 2`, gambar > 1MB, `gambar_detail` > 5 file,
+  varian tanpa `nama_varian`):
+
+  ```json
+  {
+    "message": "Kategori tidak valid (harus kategori produk).",
+    "errors": {
+      "kategori_id": ["Kategori tidak valid (harus kategori produk)."]
+    }
+  }
+  ```
+
+  ```json
+  {
+    "message": "Nama varian wajib diisi.",
+    "errors": {
+      "varian.0.nama_varian": ["Nama varian wajib diisi."]
+    }
+  }
+  ```
+
+  **404 Not Found**:
+
+  ```json
+  {
+    "success": false,
+    "message": "Produk tidak ditemukan.",
+    "data": null
+  }
+  ```
+
+  **401 Unauthorized**: `{ "message": "Unauthenticated." }`
+
+  **403 Forbidden** (tanpa permission `produk.update`):
+
+  ```json
+  {
+    "message": "Anda tidak memiliki izin untuk melakukan tindakan ini.",
+    "required_permission": "produk.update"
+  }
+  ```
+
+  **500** — gagal memperbarui (transaksi gagal; file baru dibersihkan, file lama tidak dihapus):
+
+  ```json
+  {
+    "success": false,
+    "message": "Gagal memperbarui produk.",
+    "data": null
+  }
+  ```
+
+  ## Catatan Validasi
+
+  - Semua field memakai `sometimes` → kirim hanya yang berubah; body kosong menghasilkan 200 tanpa perubahan.
+  - `nama_produk`/`kategori_id`/`harga` bila dikirim tetap tidak boleh kosong (`required`).
+  - `harga_coret` mendapat aturan `gte:harga` hanya bila `harga` dikirim di payload yang sama.
+  - `sku_varian` divalidasi unik per baris varian dengan `ignore(varian[i].id)`.
+
+  ## Catatan Penting
+
+  - **Ganti gambar utama** = simpan file baru → commit → hapus file lama fisik. Bila transaksi gagal, file baru dibersihkan.
+  - **`gambar_detail[]`** bersifat **menambah**; untuk menghapus satu gambar gunakan `DELETE /produk/{id}/gambar/{gambarId}`.
+  - **`varian`** bila dikirim = **sinkronisasi penuh**: baris dengan `id` di-update, tanpa `id` dibuat baru,
+    varian yang tidak ada di payload **dihapus**. `"varian": []` menghapus semua varian.
+  - `sku` kosong/`null` → SKU lama dipertahankan (tidak auto-generate ulang saat update).
+  - `created_by` tidak berubah; `updated_by` diisi user yang login.
+  - Ubah `status` (mis. `aktif` ↔ `nonaktif`) lewat field `status` di endpoint ini — **tidak ada** endpoint khusus toggle status.
+  - Response 200 = `ProdukResource::fresh(['kategori','gambar','varian'])` → tanpa `creator_name`/`updater_name`.
+  - Permission: `produk.update`.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

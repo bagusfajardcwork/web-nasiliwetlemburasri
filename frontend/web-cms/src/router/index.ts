@@ -236,6 +236,10 @@ import AddJenisReferensiPage from "../pages/JenisReferensi/AddJenisReferensiPage
 // modul
 import ModulListPage from "../pages/Modul/ModulListPage.vue";
 import AddModulPage from "../pages/Modul/AddModulPage.vue";
+// produk
+import ProdukListPage from "../pages/Produk/ProdukListPage.vue";
+import ProdukFormPage from "../pages/Produk/ProdukFormPage.vue";
+import KategoriProdukPage from "../pages/Produk/KategoriProdukPage.vue";
 
 const routes: Array<RouteRecordRaw> = [
   {
@@ -403,6 +407,43 @@ const routes: Array<RouteRecordRaw> = [
     meta: {
       requiresAuth: true,
       permission: "modul.update",
+    },
+  },
+  // produk
+  {
+    path: "/produk",
+    name: "Produk",
+    component: ProdukListPage,
+    meta: {
+      requiresAuth: true,
+      permission: "produk.read",
+    },
+  },
+  {
+    path: "/produk/kategori",
+    name: "Kategori Produk",
+    component: KategoriProdukPage,
+    meta: {
+      requiresAuth: true,
+      permission: "produk.read",
+    },
+  },
+  {
+    path: "/produk/add-produk",
+    name: "Tambah Produk",
+    component: ProdukFormPage,
+    meta: {
+      requiresAuth: true,
+      permission: "produk.create",
+    },
+  },
+  {
+    path: "/produk/edit-produk/:id",
+    name: "Ubah Produk",
+    component: ProdukFormPage,
+    meta: {
+      requiresAuth: true,
+      permission: "produk.update",
     },
   },
   // 

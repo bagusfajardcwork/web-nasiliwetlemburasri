@@ -10,6 +10,66 @@ http:
     - name: Authorization
       value: Bearer {{auth_token}}
 
+
+docs: |-
+  # GET /referensi/{id} — Detail Referensi
+
+  Mengambil satu baris referensi berdasarkan `id`.
+
+  ## Tabel Parameter
+
+  | Parameter | Lokasi | Tipe | Wajib | Keterangan |
+  | --- | --- | --- | --- | --- |
+  | id | Path | integer | Ya | ID referensi (contoh `1` = Aksi CRUD, seed `ReferensiSeeder`) |
+  | Authorization | Header | string | Ya | `Bearer {{auth_token}}` |
+
+  ## Contoh Request
+
+  ```http
+  GET {{base_url}}/referensi/1
+  Authorization: Bearer {{auth_token}}
+  ```
+
+  ## Contoh Response SUKSES (200)
+
+  ```json
+  {
+    "message": "Detail referensi berhasil diambil.",
+    "data": {
+      "id": 1,
+      "jenis": 0,
+      "nama_referensi": "Aksi CRUD",
+      "deskripsi": "Aksi dari pengguna seperti Create, Read, Update, Delete",
+      "is_active": true
+    }
+  }
+  ```
+
+  ## Contoh Response ERROR
+
+  **404 Not Found** (id tidak ada):
+
+  ```json
+  {
+    "message": "Data referensi tidak ditemukan.",
+    "data": null
+  }
+  ```
+
+  **401 Unauthorized**: `{ "message": "Unauthenticated." }`
+
+  ## Catatan Validasi
+
+  - `id` berupa angka; bila tidak ditemukan → 404 dengan format di atas (bukan `findOrFail`).
+
+  ## Catatan Model & Kolom Baru
+
+  - Response `show()` juga hanya `select('id','jenis','nama_referensi','deskripsi','is_active')` →
+    kolom baru `parent_id`, `slug`, `urutan`, `icon` **tidak muncul** di endpoint generik ini.
+  - Model `Referensi`: auto-slug saat `saving` (khusus `jenis = 2`), scope `kategoriProduk()`
+    (`jenis = 2` + `is_active = 1`), relasi `parent()` / `children()`.
+  - Format response = `{ message, data }` (tanpa `success`).
+
 settings:
   encodeUrl: true
   timeout: 0
