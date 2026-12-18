@@ -14,8 +14,8 @@ http:
     data: |-
       {
         "name": "Administrator",
-        "email": "administrator@nasiliwetlemburasri.com",
-        "password": "Admin1234", // optional
+        "email": "user.uji@example.com",
+        "password": "Password123!", // optional, ganti dengan password Anda sendiri
         "is_active": true,
         "role_ids": [1]
       }

@@ -40,15 +40,19 @@ Catatan penting:
 1. Buka Bruno → **Open Collection** → pilih folder `docs/nasiliwetlemburasri-bruno-api`.
 2. Pilih environment **`.env nasiliwetlemburasri`** (pojok kanan atas aplikasi Bruno).
 
-Isi environment (`environments/.env nasiliwetlemburasri.yml`):
+Isi environment (`environments/.env*.yml`):
 
 | Variable | Value awal | Keterangan |
 | --- | --- | --- |
 | `base_url` | `http://localhost:8000/api/v1` | Prefix API |
-| `auth_token` | *(token contoh)* | **Ganti** dengan `accessToken` hasil login |
+| `auth_token` | *(token contoh)* | Terisi otomatis dari respons login oleh script `auth/login.yml`; isi manual bila perlu |
+| `login_email` | *(email akun uji Anda)* | **Wajib diisi sendiri** — dipakai `auth/login.yml` |
+| `login_password` | *(password akun uji Anda)* | **Wajib diisi sendiri** — dipakai `auth/login.yml` |
 
-> File environment di-ignore git (`.gitignore` berisi `.env*`). Token di file itu bersifat lokal —
-> jangan taruh token asli/produksi di dalam repo atau di dokumentasi.
+> File environment di-ignore git (`.gitignore` berisi `.env*`). Token dan kredensial di file itu
+> bersifat lokal — jangan taruh token/kredensial asli atau produksi di dalam repo atau dokumentasi.
+> Kredensial uji **tidak boleh** ditulis langsung di file request `.yml`; selalu lewat
+> `{{login_email}}` dan `{{login_password}}`.
 
 ---
 
@@ -58,10 +62,13 @@ Request: `POST {{base_url}}/auth/login` (folder `auth/`, file `login.yml`), body
 
 ```json
 {
-  "email": "admin@example.com",
-  "password": "password-anda"
+  "email": "{{login_email}}",
+  "password": "{{login_password}}"
 }
 ```
+
+Nilai `{{login_email}}` dan `{{login_password}}` diambil dari environment Bruno — isi dulu keduanya
+sesuai akun uji Anda (lihat bagian 2).
 
 Respons sukses `200`:
 

@@ -307,7 +307,7 @@ docs/nasiliwetlemburasri-bruno-api/
 ├── opencollection.yml
 ├── .gitignore                      # mengabaikan .env* (file environments lokal, tidak di-commit)
 ├── environments/
-│   └── .env nasiliwetlemburasri.yml    # variabel base_url, auth_token
+│   └── .env nasiliwetlemburasri.yml    # base_url, auth_token, login_email, login_password
 ├── docs/                           # ← dokumen ini
 │   ├── overview.md
 │   ├── getting-started.md
@@ -325,7 +325,8 @@ docs/nasiliwetlemburasri-bruno-api/
 
 ## 10. Referensi Cepat
 
-- Env koleksi: `base_url = http://localhost:8000/api/v1`, `auth_token = <plain text token Sanctum>`.
+- Env koleksi: `base_url = http://localhost:8000/api/v1`, `auth_token = <plain text token Sanctum>`,
+  `login_email` & `login_password` = kredensial akun uji (hanya di file environment lokal, tidak di-commit).
 - Health check backend: `GET http://localhost:8000/up` (bukan bagian `/api/v1`).
 - Log error backend: `cms-backend/storage/logs/laravel.log`.
 - Lihat `getting-started.md` untuk langkah awal, `errors.md` untuk daftar pesan error lengkap.

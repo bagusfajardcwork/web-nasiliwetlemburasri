@@ -10,13 +10,9 @@ http:
     type: json
     data: |
       {
-        "email": "administrator@nasiliwetlemburasri.com",
-        "password": "Admin123456!"
+        "email": "{{login_email}}",
+        "password": "{{login_password}}"
       }
-      // {
-      //   "email": "staff.updated@nasiliwetlemburasri.com",
-      //   "password": "Staff123456!"
-      // }
   auth: inherit
 
 runtime:
